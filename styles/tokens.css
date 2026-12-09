@@ -1,0 +1,170 @@
+:root {
+  /* Core paper & ink palette (light mode) */
+  --paper: #FFF4E2;
+  --ink: #121212;
+  --ink-muted: #4A4A4A;
+  --card: #FFFFFF;
+
+  /* Functional semantic accents (IMK5: Color should be functional, not decorative) */
+  --now: #FFD23F;
+  --love: #FF5C8A;
+  --action: #3D5AFE;
+  --ok: #2BB673;
+  --danger: #FF4D3D;
+  --pigment: #FFD23F;
+
+  /* Borders, radii, hard shadows */
+  --border-width: 2.5px;
+  --border-sm: 2px;
+  --border: 2.5px solid var(--ink);
+  --radius-card: 12px;
+  --radius-pill: 999px;
+  --radius-thumb: 8px;
+  --shadow-sm: 3px 3px 0 var(--ink);
+  --shadow-md: 5px 5px 0 var(--ink);
+  --shadow-lg: 8px 8px 0 var(--ink);
+
+  /* Motion curves (emil-design-eng) */
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+
+  color-scheme: light;
+}
+
+[data-theme="dark"] {
+  --paper: #141414;
+  --ink: #FFF4E2;
+  --ink-muted: #C2B8A9;
+  --card: #1F1F1F;
+  --shadow-sm: 3px 3px 0 #000000;
+  --shadow-md: 5px 5px 0 #000000;
+  --shadow-lg: 8px 8px 0 #000000;
+
+  color-scheme: dark;
+}
+
+/* Mobile-native baseline (mobile-native skill) */
+html {
+  -webkit-tap-highlight-color: transparent;
+  -webkit-text-size-adjust: 100%;
+  overscroll-behavior: none;
+  background-color: var(--paper);
+  color: var(--ink);
+}
+
+body {
+  overscroll-behavior: none;
+  background-color: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-geist), system-ui, -apple-system, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Prevent iOS Safari zoom on input focus without disabling pinch zoom */
+input,
+textarea,
+select {
+  font-size: 16px;
+}
+
+/* Instant tap response & prevent long-press text selection on controls only */
+button,
+a,
+[role="button"],
+.tappable {
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+/* Tactile neo-brutal press feedback */
+.nb-press {
+  transition: transform 90ms var(--ease-out), box-shadow 90ms var(--ease-out);
+}
+
+.nb-press:active:not(:disabled) {
+  transform: translate(3px, 3px);
+  box-shadow: none !important;
+}
+
+/* Gate hover effects to fine-pointer devices only */
+@media (hover: hover) and (pointer: fine) {
+  .nb-hover-lift:hover:not(:disabled) {
+    transform: translate(-1px, -1px);
+  }
+}
+
+/* Visible focus indicator for keyboard & switch navigation */
+:focus-visible {
+  outline: 3px solid var(--action);
+  outline-offset: 2px;
+}
+
+/* Desktop backdrop dot-grid pattern */
+.desktop-paper-backdrop {
+  background-color: var(--paper);
+  background-image: radial-gradient(color-mix(in srgb, var(--ink) 16%, transparent) 1.5px, transparent 1.5px);
+  background-size: 18px 18px;
+}
+
+/* Equalizer keyframes */
+@keyframes poptune-eq-1 {
+  0%, 100% { transform: scaleY(0.35); }
+  50% { transform: scaleY(1); }
+}
+@keyframes poptune-eq-2 {
+  0%, 100% { transform: scaleY(0.9); }
+  45% { transform: scaleY(0.3); }
+}
+@keyframes poptune-eq-3 {
+  0%, 100% { transform: scaleY(0.5); }
+  60% { transform: scaleY(1); }
+}
+
+.animate-eq-1 { animation: poptune-eq-1 750ms ease-in-out infinite; transform-origin: bottom; }
+.animate-eq-2 { animation: poptune-eq-2 620ms ease-in-out infinite; transform-origin: bottom; }
+.animate-eq-3 { animation: poptune-eq-3 840ms ease-in-out infinite; transform-origin: bottom; }
+
+@keyframes poptune-marquee {
+  0% { transform: translateX(0%); }
+  15% { transform: translateX(0%); }
+  85% { transform: translateX(var(--marquee-shift, -30%)); }
+  100% { transform: translateX(var(--marquee-shift, -30%)); }
+}
+
+.animate-marquee {
+  animation: poptune-marquee 10s linear infinite alternate;
+}
+
+/* Honor OS and in-app reduced motion */
+@media (prefers-reduced-motion: reduce) {
+  .animate-eq-1,
+  .animate-eq-2,
+  .animate-eq-3,
+  .animate-marquee {
+    animation: none !important;
+  }
+  .nb-press {
+    transition: opacity 120ms ease !important;
+  }
+  .nb-press:active:not(:disabled) {
+    transform: none !important;
+  }
+}
+
+[data-reduced-motion="true"] .animate-eq-1,
+[data-reduced-motion="true"] .animate-eq-2,
+[data-reduced-motion="true"] .animate-eq-3,
+[data-reduced-motion="true"] .animate-marquee {
+  animation: none !important;
+}
+
+[data-reduced-motion="true"] .nb-press {
+  transition: opacity 120ms ease !important;
+}
+
+[data-reduced-motion="true"] .nb-press:active:not(:disabled) {
+  transform: none !important;
+}
