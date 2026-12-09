@@ -30,15 +30,16 @@ describe('Mobile-native shell and design tokens', () => {
     }
   });
 
-  it('renders MobileFrame with 430px column and desktop QR hint', () => {
+  it('renders centered MobileFrame with 430px column and without desktop QR aside', () => {
     render(
       <MobileFrame>
         <main>Konten</main>
       </MobileFrame>,
     );
     expect(screen.getByText('Konten')).toBeInTheDocument();
-    expect(screen.getByText('Paling nyaman dibuka di HP')).toBeInTheDocument();
-    expect(screen.getByTestId('desktop-qr')).toBeInTheDocument();
+    expect(screen.getByTestId('mobile-phone-frame').className).toContain('mx-auto');
+    expect(screen.queryByTestId('desktop-qr')).not.toBeInTheDocument();
+    expect(screen.queryByText('Paling nyaman dibuka di HP')).not.toBeInTheDocument();
   });
 
   it('shows OfflineBanner when offline and hides when back online', () => {

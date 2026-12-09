@@ -60,6 +60,15 @@ test.describe('Poptune mobile core journeys', () => {
     await expect(page.getByText('Koleksimu')).toBeVisible();
     await expect(page.getByText('1 lagu disukai')).toBeVisible();
 
+    for (const label of ['Playlist', 'Artis', 'Album']) {
+      const box = await page
+        .getByTestId('library-filter-chips')
+        .getByRole('button', { name: label, exact: true })
+        .boundingBox();
+      expect(box, `Chip ${label} missing`).not.toBeNull();
+      expect(box!.height, `Chip ${label} squished`).toBeGreaterThanOrEqual(44);
+    }
+
     // Create playlist "Vibe Senja"
     await page.getByRole('button', { name: /\+ Playlist/i }).click();
     await page.getByLabel(/Nama playlist/i).fill('Vibe Senja');
@@ -132,18 +141,20 @@ test.describe('Poptune mobile core journeys', () => {
     }
   });
 
-  test('Desktop viewport renders centered <= 430px phone frame with QR hint', async ({
+  test('Desktop viewport renders centered <= 430px phone frame without QR aside', async ({
     page,
   }, testInfo) => {
     test.skip(testInfo.project.name !== 'desktop-frame', 'Desktop frame check runs on desktop-frame project');
 
     await page.goto('/welcome');
-    await expect(page.getByText('Paling nyaman dibuka di HP')).toBeVisible();
-    await expect(page.getByTestId('desktop-qr')).toBeVisible();
+    await expect(page.getByTestId('desktop-qr')).toHaveCount(0);
+    await expect(page.getByText('Paling nyaman dibuka di HP')).toHaveCount(0);
 
     const frameBox = await page.getByTestId('mobile-phone-frame').boundingBox();
     expect(frameBox).not.toBeNull();
     expect(frameBox!.width).toBeLessThanOrEqual(436);
+    const frameCenterX = frameBox!.x + frameBox!.width / 2;
+    expect(Math.abs(frameCenterX - 640)).toBeLessThanOrEqual(4);
     await page.screenshot({ path: 'test-results/07-desktop-frame.png' });
   });
 });

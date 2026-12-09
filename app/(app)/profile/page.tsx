@@ -1,7 +1,7 @@
 'use client';
 
 import { useRouter } from 'next/navigation';
-import { Moon, SignIn, SignOut, Sparkle, User } from '@phosphor-icons/react';
+import { Moon, SignIn, SignOut, User } from '@phosphor-icons/react';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { useAuthStore } from '@/stores/auth';
@@ -155,19 +155,6 @@ export default function ProfilePage() {
           description="Hentikan teks berjalan, equalizer, dan gerak ekstra"
           onToggle={() => setReducedMotion(!reducedMotion)}
         />
-      </Card>
-
-      {/* Brand info */}
-      <Card shadow="sm" className="bg-[var(--now)]/25 p-4">
-        <div className="flex items-center gap-2">
-          <Sparkle size={18} weight="fill" aria-hidden="true" />
-          <p className="font-[family-name:var(--font-display)] text-[16px] font-extrabold">
-            Poptune — Turn it up. Make it pop.
-          </p>
-        </div>
-        <p className="mt-1 text-[13px] leading-relaxed text-[var(--ink-muted)]">
-          Neo-brutalism yang disiplin: setiap warna, garis, dan gerak membawa fungsi. Cuplikan audio 30 detik didukung oleh Deezer Public API.
-        </p>
       </Card>
     </main>
   );

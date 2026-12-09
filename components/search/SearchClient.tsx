@@ -172,7 +172,7 @@ export function SearchClient() {
                   >
                     Artis
                   </h2>
-                  <div className="no-scrollbar -mx-[20px] flex gap-3 overflow-x-auto px-[20px] pb-1">
+                  <div className="no-scrollbar -mx-[20px] flex shrink-0 gap-3 overflow-x-auto px-[20px] pb-1">
                     {searchQuery.data.artists.map((artist) => (
                       <Link
                         key={artist.id}

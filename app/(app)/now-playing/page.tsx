@@ -36,7 +36,7 @@ export default function NowPlayingPage() {
 
   if (!currentTrack) {
     return (
-      <div className="flex flex-1 flex-col justify-center px-5 py-8">
+      <div className="flex min-h-full flex-col justify-center px-5 py-8">
         <EmptyState
           title="Belum ada lagu diputar"
           description="Pilih lagu dari Home atau Pencarian untuk menikmati layar Now Playing."

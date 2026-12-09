@@ -6,7 +6,7 @@ export default defineConfig({
   retries: 0,
   reporter: [['list']],
   use: {
-    baseURL: 'http://127.0.0.1:3000',
+    baseURL: 'http://127.0.0.1:3100',
     trace: 'retain-on-failure',
   },
   projects: [
@@ -28,9 +28,12 @@ export default defineConfig({
     },
   ],
   webServer: {
-    command: 'npm run start -- -p 3000 -H 127.0.0.1',
-    url: 'http://127.0.0.1:3000/welcome',
-    reuseExistingServer: !process.env.CI,
+    command: 'npx next start -p 3100 -H 127.0.0.1',
+    url: 'http://127.0.0.1:3100/welcome',
+    reuseExistingServer: false,
     timeout: 60_000,
+    env: {
+      NEXT_DIST_DIR: '.next-e2e',
+    },
   },
 });

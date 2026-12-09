@@ -79,7 +79,7 @@ export function HomeClient() {
       </header>
 
       {/* Filter chips */}
-      <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
+      <div className="flex shrink-0 items-center gap-2 overflow-x-auto no-scrollbar py-1">
         <Chip active={filter === 'semua'} onClick={() => setFilter('semua')}>
           Semua
         </Chip>
@@ -133,7 +133,7 @@ export function HomeClient() {
           >
             Terakhir diputar
           </h2>
-          <div className="no-scrollbar -mx-[20px] flex snap-x snap-mandatory gap-3 overflow-x-auto px-[20px] pb-2">
+          <div className="no-scrollbar -mx-[20px] flex shrink-0 snap-x snap-mandatory gap-3 overflow-x-auto px-[20px] pb-2">
             {recentPlays.slice(0, 8).map((snap) => {
               const queue = recentPlays.map(toTrack);
               return (
@@ -274,7 +274,7 @@ export function HomeClient() {
           >
             Jelajahi genre
           </h2>
-          <div className="no-scrollbar -mx-[20px] flex gap-2.5 overflow-x-auto px-[20px] pb-1">
+          <div className="no-scrollbar -mx-[20px] flex shrink-0 gap-2.5 overflow-x-auto px-[20px] pb-1">
             {genresQuery.data.slice(0, 10).map((genre, idx) => (
               <Link
                 key={genre.id}

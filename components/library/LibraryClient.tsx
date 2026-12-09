@@ -51,8 +51,8 @@ export function LibraryClient() {
   }, [likedTracks, recentPlays]);
 
   return (
-    <main className="relative flex min-h-full flex-col gap-5 px-[20px] pt-[calc(20px+env(safe-area-inset-top,0px))] pb-24">
-      <header>
+    <main className="relative flex min-h-full flex-col gap-5 px-[20px] pt-[calc(20px+env(safe-area-inset-top,0px))] pb-6">
+      <header className="shrink-0">
         <p className="font-[family-name:var(--font-mono)] text-[11px] font-bold uppercase tracking-[0.14em] text-[var(--ink-muted)]">
           LIBRARY
         </p>
@@ -61,7 +61,10 @@ export function LibraryClient() {
         </h1>
       </header>
 
-      <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-0.5">
+      <div
+        data-testid="library-filter-chips"
+        className="flex shrink-0 items-center gap-2 overflow-x-auto no-scrollbar py-1"
+      >
         <Chip active={tab === 'playlist'} onClick={() => setTab('playlist')}>
           Playlist
         </Chip>
@@ -74,7 +77,7 @@ export function LibraryClient() {
       </div>
 
       {tab === 'playlist' && (
-        <section className="flex flex-col gap-3">
+        <section className="flex shrink-0 flex-col gap-3">
           {/* Liked Songs prominent pink card */}
           <Link
             href="/liked"

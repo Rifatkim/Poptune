@@ -36,6 +36,7 @@ describe('Library, Playlist Detail, and Profile screens', () => {
 
     expect(screen.getByText('Koleksimu')).toBeInTheDocument();
     expect(screen.getByText('Liked Songs')).toBeInTheDocument();
+    expect(screen.getByTestId('library-filter-chips').className).toContain('shrink-0');
     expect(screen.getByRole('button', { name: 'Playlist' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Artis' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Album' })).toBeInTheDocument();
@@ -81,6 +82,7 @@ describe('Library, Playlist Detail, and Profile screens', () => {
 
     fireEvent.click(motionToggle);
     expect(usePreferencesStore.getState().reducedMotion).toBe(true);
+    expect(screen.queryByText(/Poptune — Turn it up\. Make it pop\./i)).not.toBeInTheDocument();
   });
 
   it('shows loading skeletons instead of false empty/not-found states while library is hydrating (Review Important #5)', () => {

@@ -42,7 +42,7 @@ export default function PlaylistDetailPage() {
 
   if (!playlist) {
     return (
-      <main className="flex flex-1 flex-col justify-center px-[20px] py-8">
+      <main className="flex min-h-full flex-col justify-center px-[20px] py-8">
         <EmptyState
           title="Playlist tidak ditemukan"
           description="Playlist ini mungkin sudah dihapus atau belum tersinkronisasi."
