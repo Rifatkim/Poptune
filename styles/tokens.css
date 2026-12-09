@@ -102,11 +102,13 @@ a,
   outline-offset: 2px;
 }
 
-/* Desktop backdrop dot-grid pattern */
-.desktop-paper-backdrop {
-  background-color: var(--paper);
-  background-image: radial-gradient(color-mix(in srgb, var(--ink) 16%, transparent) 1.5px, transparent 1.5px);
-  background-size: 18px 18px;
+/* Desktop backdrop dot-grid pattern (applied >= 768px) */
+@media (min-width: 768px) {
+  .desktop-paper-backdrop {
+    background-color: var(--paper);
+    background-image: radial-gradient(color-mix(in srgb, var(--ink) 20%, transparent) 1.5px, transparent 1.5px);
+    background-size: 20px 20px;
+  }
 }
 
 /* Equalizer keyframes */

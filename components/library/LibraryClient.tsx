@@ -193,11 +193,12 @@ export function LibraryClient() {
         <Button
           variant="primary"
           shadow="lg"
+          aria-label="+ Playlist"
           onClick={() => setCreateOpen(true)}
           className="pointer-events-auto rounded-full px-5"
         >
           <Plus size={20} weight="bold" aria-hidden="true" />
-          <span>+ Playlist</span>
+          <span>Playlist</span>
         </Button>
       </div>
 

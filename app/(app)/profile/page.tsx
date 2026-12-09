@@ -39,8 +39,8 @@ function BrutalSwitch({
       >
         <span
           className={cn(
-            'block h-[24px] w-[24px] rounded-full border-[2px] border-[var(--ink)] bg-[var(--ink)] transition-transform',
-            checked ? 'translate-x-[24px]' : 'translate-x-0',
+            'block h-[24px] w-[24px] rounded-full border-[2px] border-[#121212] transition-transform duration-150',
+            checked ? 'translate-x-[22px] bg-[#121212]' : 'translate-x-0 bg-[var(--ink)]',
           )}
         />
       </button>
