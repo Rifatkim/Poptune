@@ -4,8 +4,8 @@ import { createSupabaseBrowserClient } from '@/lib/supabase/client';
 import { useAuthStore } from '@/stores/auth';
 import { useLibraryStore } from '@/stores/library';
 import { useToastStore } from '@/stores/toast';
-import type { LibraryRepository } from '@/lib/library-repository';
-import type { Track } from '@/types/music';
+import { SupabaseLibraryRepository, type LibraryRepository } from '@/lib/library-repository';
+import { toTrackSnapshot, type Track } from '@/types/music';
 
 const sampleTrack: Track = {
   id: 101,
@@ -152,5 +152,32 @@ describe('Auth, Guest Mode, and Undo-Safe Library Store', () => {
     await vi.advanceTimersByTimeAsync(5000);
     expect(deletedIds).toEqual([p1.id]);
     expect(useLibraryStore.getState().playlists.map((p) => p.id)).toEqual([p2.id]);
+  });
+
+  it('uses ignoreDuplicates on Supabase liked_tracks upsert to avoid RLS UPDATE violation (Review Important #3)', async () => {
+    const upsertMock = vi.fn().mockResolvedValue({ error: null });
+    const fakeClient = {
+      from: vi.fn().mockReturnValue({ upsert: upsertMock }),
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    } as any;
+
+    const repo = new SupabaseLibraryRepository(fakeClient, 'user-1');
+    await repo.addLike(toTrackSnapshot(sampleTrack));
+
+    expect(upsertMock).toHaveBeenCalledWith(
+      expect.objectContaining({ user_id: 'user-1', deezer_track_id: sampleTrack.id }),
+      expect.objectContaining({ onConflict: 'user_id,deezer_track_id', ignoreDuplicates: true }),
+    );
+  });
+
+  it('excludes pending-delete playlists when reloading library before timer expires (Review Important #4)', async () => {
+    await useLibraryStore.getState().load('guest');
+    const pl = await useLibraryStore.getState().createPlaylist('Akan Dihapus', '#FFD23F');
+    if (!('id' in pl)) throw new Error('expected playlist');
+
+    useLibraryStore.getState().deletePlaylistWithUndo(pl.id);
+    // Simulate reload before 5s timer finishes
+    await useLibraryStore.getState().load('guest');
+    expect(useLibraryStore.getState().playlists.some((p) => p.id === pl.id)).toBe(false);
   });
 });

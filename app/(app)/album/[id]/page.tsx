@@ -96,7 +96,7 @@ export default function AlbumDetailPage() {
 
         <div className="flex items-end justify-between gap-3 pt-1">
           <div className="min-w-0 flex-1">
-            <p className="font-[family-name:var(--font-mono)] text-[11px] font-bold uppercase tracking-wider text-[var(--ink-muted)]">
+            <p className="font-[family-name:var(--font-mono)] text-[11px] font-bold uppercase tracking-wider text-[var(--ink)]">
               ALBUM {album.releaseDate ? `• ${album.releaseDate.slice(0, 4)}` : ''}
             </p>
             <h1 className="mt-0.5 font-[family-name:var(--font-display)] text-[26px] font-extrabold leading-tight tracking-[-0.02em]">
@@ -105,7 +105,7 @@ export default function AlbumDetailPage() {
             {album.artist && (
               <Link
                 href={`/artist/${album.artist.id}`}
-                className="mt-1 inline-block text-[15px] font-bold text-[var(--action)] underline-offset-4 hover:underline"
+                className="mt-1 inline-flex min-h-[44px] items-center text-[15px] font-extrabold text-[var(--ink)] underline decoration-2 underline-offset-4"
               >
                 {album.artist.name}
               </Link>

@@ -92,7 +92,7 @@ export default function NowPlayingPage() {
         </button>
 
         <div className="min-w-0 text-center">
-          <p className="text-[11px] font-extrabold uppercase tracking-[0.12em] text-[var(--ink)]/75">
+          <p className="text-[11px] font-extrabold uppercase tracking-[0.12em] text-[var(--ink)]">
             DARI
           </p>
           <p className="truncate text-[13px] font-extrabold uppercase tracking-wide text-[var(--ink)]">

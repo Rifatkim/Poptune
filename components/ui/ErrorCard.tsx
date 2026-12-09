@@ -17,7 +17,7 @@ export function ErrorCard({
 }: ErrorCardProps) {
   return (
     <Card shadow="md" className="flex flex-col items-center p-6 text-center">
-      <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-full border-[2.5px] border-[var(--ink)] bg-[var(--danger)] text-white">
+      <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-full border-[2.5px] border-[var(--ink)] bg-[var(--danger)] text-[#121212]">
         <WarningCircle size={26} weight="fill" aria-hidden="true" />
       </div>
       <h3 className="font-[family-name:var(--font-display)] text-[20px] font-bold">{title}</h3>

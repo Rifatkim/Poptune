@@ -8,7 +8,7 @@ import { cn } from '@/lib/cn';
 const VARIANT_STYLES: Record<ToastVariant, { bg: string; text: string }> = {
   ok: { bg: 'bg-[var(--ok)]', text: 'text-[#121212]' },
   info: { bg: 'bg-[var(--card)]', text: 'text-[var(--ink)]' },
-  danger: { bg: 'bg-[var(--danger)]', text: 'text-white' },
+  danger: { bg: 'bg-[var(--danger)]', text: 'text-[#121212]' },
 };
 
 function VariantIcon({ variant }: { variant: ToastVariant }) {
@@ -56,7 +56,7 @@ export function ToastViewport() {
                     toast.action?.onClick();
                     dismiss(toast.id);
                   }}
-                  className="nb-press min-h-[36px] shrink-0 rounded-[8px] border-[2px] border-[var(--ink)] bg-[var(--paper)] px-3 py-1 text-[13px] font-extrabold text-[#121212] cursor-pointer"
+                  className="nb-press min-h-[44px] min-w-[44px] shrink-0 rounded-[8px] border-[2px] border-[#121212] bg-[#FFF4E2] px-3.5 py-1.5 text-[13px] font-extrabold text-[#121212] cursor-pointer"
                 >
                   {toast.action.label}
                 </button>

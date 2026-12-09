@@ -284,12 +284,12 @@ export function SearchClient() {
                   {history.map((term) => (
                     <div
                       key={term}
-                      className="inline-flex min-h-[44px] items-center rounded-full border-[2px] border-[var(--ink)] bg-[var(--card)] pl-3.5 pr-1 shadow-[var(--shadow-sm)]"
+                      className="inline-flex min-h-[44px] items-center rounded-full border-[2px] border-[var(--ink)] bg-[var(--card)] pl-3.5 shadow-[var(--shadow-sm)]"
                     >
                       <button
                         type="button"
                         onClick={() => setQuery(term)}
-                        className="inline-flex min-h-[40px] items-center gap-1.5 pr-1 text-[14px] font-bold cursor-pointer"
+                        className="inline-flex min-h-[44px] items-center gap-1.5 pr-1 text-[14px] font-bold cursor-pointer"
                       >
                         <ClockCounterClockwise size={16} weight="bold" aria-hidden="true" />
                         <span>{term}</span>
@@ -298,9 +298,9 @@ export function SearchClient() {
                         type="button"
                         onClick={() => removeHistoryItem(term)}
                         aria-label={`Hapus riwayat ${term}`}
-                        className="flex h-[36px] w-[36px] items-center justify-center rounded-full cursor-pointer"
+                        className="flex h-[44px] w-[44px] items-center justify-center rounded-full cursor-pointer"
                       >
-                        <X size={14} weight="bold" aria-hidden="true" />
+                        <X size={16} weight="bold" aria-hidden="true" />
                       </button>
                     </div>
                   ))}

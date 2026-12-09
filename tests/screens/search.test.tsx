@@ -35,6 +35,9 @@ describe('Search screen with 300ms debounce, history, and genre grid', () => {
 
     expect(screen.getByText('Hindia')).toBeInTheDocument();
     expect(screen.getByText('Tulus')).toBeInTheDocument();
+    const removeHistoryBtn = screen.getByRole('button', { name: 'Hapus riwayat Hindia' });
+    expect(removeHistoryBtn.className).toContain('h-[44px]');
+    expect(removeHistoryBtn.className).toContain('w-[44px]');
     expect(await screen.findByText('Pop')).toBeInTheDocument();
     expect(screen.getByText('Rock')).toBeInTheDocument();
   });

@@ -106,9 +106,9 @@ function LoginFormInner() {
                   enterGuestMode();
                   router.replace('/');
                 }}
-                className="mt-2 font-bold text-[var(--action)] underline underline-offset-4 cursor-pointer"
+                className="mt-1 inline-flex min-h-[44px] items-center font-bold text-[var(--action)] underline decoration-2 underline-offset-4 cursor-pointer"
               >
-                Lanjut pakai Mode Tamu →
+                Coba tanpa akun — Mode Tamu →
               </button>
             </div>
           </div>
@@ -155,7 +155,7 @@ function LoginFormInner() {
         {formError && (
           <div
             role="alert"
-            className="rounded-[12px] border-[2px] border-[var(--ink)] bg-[var(--danger)] px-3.5 py-2.5 text-[13px] font-bold text-white shadow-[var(--shadow-sm)]"
+            className="rounded-[12px] border-[2px] border-[var(--ink)] bg-[var(--danger)] px-3.5 py-2.5 text-[13px] font-extrabold text-[#121212] shadow-[var(--shadow-sm)]"
           >
             {formError}
           </div>

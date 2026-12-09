@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { LibraryClient } from '@/components/library/LibraryClient';
+import LikedSongsPage from '@/app/(app)/liked/page';
 import PlaylistDetailPage from '@/app/(app)/playlist/[id]/page';
 import ProfilePage from '@/app/(app)/profile/page';
 import { useLibraryStore } from '@/stores/library';
@@ -80,5 +81,16 @@ describe('Library, Playlist Detail, and Profile screens', () => {
 
     fireEvent.click(motionToggle);
     expect(usePreferencesStore.getState().reducedMotion).toBe(true);
+  });
+
+  it('shows loading skeletons instead of false empty/not-found states while library is hydrating (Review Important #5)', () => {
+    useLibraryStore.setState({ hydrated: false, playlists: [], likedTracks: [] });
+
+    const { unmount } = render(<PlaylistDetailPage />);
+    expect(screen.queryByText('Playlist tidak ditemukan')).not.toBeInTheDocument();
+    unmount();
+
+    render(<LikedSongsPage />);
+    expect(screen.queryByText('Belum ada lagu disukai')).not.toBeInTheDocument();
   });
 });

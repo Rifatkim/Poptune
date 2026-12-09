@@ -21,6 +21,7 @@ interface PlayerState {
   repeat: RepeatMode;
   pigment: string;
   hasRetriedPreview: boolean;
+  isRefreshingPreview: boolean;
   pendingSeek: number | null;
   playTrack: (track: Track, queue?: Track[], sourceLabel?: string) => void;
   togglePlay: () => void;
@@ -58,6 +59,7 @@ export const usePlayerStore = create<PlayerState>((set, get) => ({
   repeat: 'off',
   pigment: '#FFD23F',
   hasRetriedPreview: false,
+  isRefreshingPreview: false,
   pendingSeek: null,
 
   playTrack: (track, queue, sourceLabel = 'Poptune') => {
@@ -75,6 +77,7 @@ export const usePlayerStore = create<PlayerState>((set, get) => ({
       currentTime: 0,
       duration: 30,
       hasRetriedPreview: false,
+      isRefreshingPreview: false,
       pendingSeek: 0,
       pigment: getFallbackPigment(track.album.coverBig || String(track.id)),
     });
@@ -117,6 +120,7 @@ export const usePlayerStore = create<PlayerState>((set, get) => ({
       currentTime: 0,
       duration: 30,
       hasRetriedPreview: false,
+      isRefreshingPreview: false,
       pendingSeek: 0,
       pigment: getFallbackPigment(nextTrack.album.coverBig || String(nextTrack.id)),
     });
@@ -140,6 +144,7 @@ export const usePlayerStore = create<PlayerState>((set, get) => ({
       currentTime: 0,
       duration: 30,
       hasRetriedPreview: false,
+      isRefreshingPreview: false,
       pendingSeek: 0,
       pigment: getFallbackPigment(prevTrack.album.coverBig || String(prevTrack.id)),
     });
@@ -171,6 +176,7 @@ export const usePlayerStore = create<PlayerState>((set, get) => ({
       currentTime: 0,
       duration: 30,
       hasRetriedPreview: false,
+      isRefreshingPreview: false,
       pendingSeek: 0,
       pigment: getFallbackPigment(track.album.coverBig || String(track.id)),
     });
@@ -187,8 +193,8 @@ export const usePlayerStore = create<PlayerState>((set, get) => ({
   setPigment: (pigment) => set({ pigment }),
 
   refreshAndRetryPreview: async (fetcher = getTrack) => {
-    const { currentTrack, hasRetriedPreview, queue, queueIndex } = get();
-    if (!currentTrack) return false;
+    const { currentTrack, hasRetriedPreview, isRefreshingPreview } = get();
+    if (!currentTrack || isRefreshingPreview) return false;
 
     if (hasRetriedPreview) {
       set({ status: 'idle' });
@@ -199,12 +205,18 @@ export const usePlayerStore = create<PlayerState>((set, get) => ({
       return false;
     }
 
-    set({ hasRetriedPreview: true, status: 'error' });
+    const targetId = currentTrack.id;
+    set({ hasRetriedPreview: true, isRefreshingPreview: true, status: 'error' });
 
     try {
-      const fresh = await fetcher(currentTrack.id);
+      const fresh = await fetcher(targetId);
+      // Guard against user skipping/switching track while refresh was in flight
+      if (get().currentTrack?.id !== targetId) {
+        return false;
+      }
+
       if (!fresh.previewUrl) {
-        set({ status: 'idle' });
+        set({ status: 'idle', isRefreshingPreview: false });
         useToastStore.getState().show({
           variant: 'danger',
           message: 'Lagu tidak bisa diputar',
@@ -212,9 +224,14 @@ export const usePlayerStore = create<PlayerState>((set, get) => ({
         return false;
       }
 
-      const updatedTrack: Track = { ...currentTrack, previewUrl: fresh.previewUrl };
+      const { currentTrack: latestTrack, queue, queueIndex } = get();
+      if (!latestTrack || latestTrack.id !== targetId) {
+        return false;
+      }
+
+      const updatedTrack: Track = { ...latestTrack, previewUrl: fresh.previewUrl };
       const updatedQueue = queue.map((item, idx) =>
-        idx === queueIndex || item.id === currentTrack.id
+        idx === queueIndex || item.id === targetId
           ? { ...item, previewUrl: fresh.previewUrl }
           : item,
       );
@@ -223,12 +240,16 @@ export const usePlayerStore = create<PlayerState>((set, get) => ({
         currentTrack: updatedTrack,
         queue: updatedQueue,
         status: 'loading',
+        isRefreshingPreview: false,
         currentTime: 0,
         pendingSeek: 0,
       });
       return true;
     } catch {
-      set({ status: 'idle' });
+      if (get().currentTrack?.id !== targetId) {
+        return false;
+      }
+      set({ status: 'idle', isRefreshingPreview: false });
       useToastStore.getState().show({
         variant: 'danger',
         message: 'Lagu tidak bisa diputar',
@@ -263,6 +284,7 @@ export const usePlayerStore = create<PlayerState>((set, get) => ({
       repeat: 'off',
       pigment: '#FFD23F',
       hasRetriedPreview: false,
+      isRefreshingPreview: false,
       pendingSeek: null,
     }),
 }));

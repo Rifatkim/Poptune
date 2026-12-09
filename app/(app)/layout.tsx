@@ -23,10 +23,19 @@ export default function AppShellLayout({ children }: { children: ReactNode }) {
 
   const loadLibrary = useLibraryStore((s) => s.load);
   const recordRecentPlay = useLibraryStore((s) => s.recordRecentPlay);
+  const flushPendingDeletes = useLibraryStore((s) => s.flushPendingDeletes);
 
   useEffect(() => {
     void hydrateAuth();
   }, [hydrateAuth]);
+
+  useEffect(() => {
+    const handlePageHide = () => {
+      void flushPendingDeletes();
+    };
+    window.addEventListener('pagehide', handlePageHide);
+    return () => window.removeEventListener('pagehide', handlePageHide);
+  }, [flushPendingDeletes]);
 
   useEffect(() => {
     if (authStatus === 'unauthenticated') {
@@ -59,7 +68,7 @@ export default function AppShellLayout({ children }: { children: ReactNode }) {
   return (
     <div className="relative flex min-h-0 flex-1 flex-col overflow-hidden bg-[var(--paper)]">
       <ToastViewport />
-      <AudioController onTrackStarted={(track) => void recordRecentPlay(track)} />
+      <AudioController onTrackStarted={recordRecentPlay} />
 
       <div className="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain">
         {children}

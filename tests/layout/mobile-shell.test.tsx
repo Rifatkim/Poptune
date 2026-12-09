@@ -24,6 +24,7 @@ describe('Mobile-native shell and design tokens', () => {
       '--danger: #FF4D3D',
       '--shadow-lg: 8px 8px 0 var(--ink)',
       '-webkit-tap-highlight-color: transparent',
+      '--action: #7C93FF',
     ]) {
       expect(css).toContain(token);
     }

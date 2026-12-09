@@ -71,7 +71,12 @@ describe('Neo-brutal UI primitives and toast system', () => {
     render(<ToastViewport />);
     expect(screen.getByText('Playlist dihapus')).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole('button', { name: 'Urungkan' }));
+    const undoBtn = screen.getByRole('button', { name: 'Urungkan' });
+    expect(undoBtn.className).toContain('min-h-[44px]');
+    expect(undoBtn.className).toContain('bg-[#FFF4E2]');
+    expect(undoBtn.className).toContain('text-[#121212]');
+
+    fireEvent.click(undoBtn);
     expect(onUndo).toHaveBeenCalledTimes(1);
     expect(useToastStore.getState().toasts).toHaveLength(0);
   });

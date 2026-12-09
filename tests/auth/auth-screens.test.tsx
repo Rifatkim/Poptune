@@ -48,6 +48,9 @@ describe('Welcome, Login, and GuestNudgeSheet', () => {
       expect(screen.getByText(/Format email tidak valid/i)).toBeInTheDocument();
     });
     expect(screen.getByDisplayValue('bukan-email')).toBeInTheDocument();
+
+    const guestFallback = screen.getByRole('button', { name: /Coba tanpa akun/i });
+    expect(guestFallback.className).toContain('min-h-[44px]');
   });
 
   it('renders GuestNudgeSheet when open and dismisses cleanly on Lewati', () => {

@@ -108,14 +108,14 @@ export default function ArtistDetailPage() {
               />
             </div>
             <div className="min-w-0">
-              <p className="font-[family-name:var(--font-mono)] text-[11px] font-bold uppercase tracking-wider text-[var(--ink-muted)]">
+              <p className="font-[family-name:var(--font-mono)] text-[11px] font-bold uppercase tracking-wider text-[var(--ink)]">
                 ARTIS
               </p>
               <h1 className="truncate font-[family-name:var(--font-display)] text-[28px] font-extrabold leading-tight tracking-[-0.02em]">
                 {artist.name}
               </h1>
               {typeof artist.nbFan === 'number' && (
-                <p className="mt-0.5 font-[family-name:var(--font-mono)] text-[12px] font-bold tabular-nums text-[var(--ink-muted)]">
+                <p className="mt-0.5 font-[family-name:var(--font-mono)] text-[12px] font-bold tabular-nums text-[var(--ink)]">
                   {artist.nbFan.toLocaleString('id-ID')} penggemar
                 </p>
               )}

@@ -23,7 +23,7 @@ export function OfflineBanner() {
     <div
       role="status"
       aria-live="polite"
-      className="z-50 flex w-full shrink-0 items-center justify-center gap-2 border-b-[2px] border-[var(--ink)] bg-[var(--danger)] px-4 py-2 text-xs font-bold text-white"
+      className="z-50 flex w-full shrink-0 items-center justify-center gap-2 border-b-[2px] border-[var(--ink)] bg-[var(--danger)] px-4 py-2 text-xs font-extrabold text-[#121212]"
     >
       <WifiSlash size={16} weight="bold" aria-hidden="true" />
       <span>Kamu sedang offline</span>

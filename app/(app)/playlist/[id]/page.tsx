@@ -6,6 +6,7 @@ import { ArrowLeft, MusicNotes, PencilSimple, Play, Trash } from '@phosphor-icon
 import { Button } from '@/components/ui/Button';
 import { Dialog } from '@/components/ui/Dialog';
 import { EmptyState } from '@/components/ui/EmptyState';
+import { Skeleton } from '@/components/ui/Skeleton';
 import { PlaylistFormDialog } from '@/components/music/PlaylistFormDialog';
 import { TrackRow } from '@/components/music/TrackRow';
 import { useLibraryStore } from '@/stores/library';
@@ -20,11 +21,22 @@ export default function PlaylistDetailPage() {
   const [deleteOpen, setDeleteOpen] = useState(false);
 
   const playlists = useLibraryStore((s) => s.playlists);
+  const hydrated = useLibraryStore((s) => s.hydrated);
   const renamePlaylist = useLibraryStore((s) => s.renamePlaylist);
   const removeTrackFromPlaylist = useLibraryStore((s) => s.removeTrackFromPlaylist);
   const deletePlaylistWithUndo = useLibraryStore((s) => s.deletePlaylistWithUndo);
   const playTrack = usePlayerStore((s) => s.playTrack);
   const theme = usePreferencesStore((s) => s.theme);
+
+  if (!hydrated) {
+    return (
+      <main className="flex flex-col gap-4 px-[20px] pt-8">
+        <Skeleton className="h-[160px] w-full" />
+        <Skeleton className="h-[64px] w-full" />
+        <Skeleton className="h-[64px] w-full" />
+      </main>
+    );
+  }
 
   const playlist = playlists.find((p) => p.id === params.id);
 
@@ -94,13 +106,13 @@ export default function PlaylistDetailPage() {
               <MusicNotes size={36} weight="fill" aria-hidden="true" />
             </div>
             <div className="min-w-0">
-              <p className="font-[family-name:var(--font-mono)] text-[11px] font-bold uppercase tracking-wider text-[var(--ink-muted)]">
+              <p className="font-[family-name:var(--font-mono)] text-[11px] font-bold uppercase tracking-wider text-[var(--ink)]">
                 PLAYLIST
               </p>
               <h1 className="mt-0.5 truncate font-[family-name:var(--font-display)] text-[26px] font-extrabold leading-tight tracking-[-0.02em]">
                 {playlist.name}
               </h1>
-              <p className="mt-0.5 font-[family-name:var(--font-mono)] text-[12px] font-bold tabular-nums text-[var(--ink-muted)]">
+              <p className="mt-0.5 font-[family-name:var(--font-mono)] text-[12px] font-bold tabular-nums text-[var(--ink)]">
                 {tracks.length} lagu
               </p>
             </div>

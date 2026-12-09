@@ -4,6 +4,7 @@ import { useRouter } from 'next/navigation';
 import { ArrowLeft, Heart, Play } from '@phosphor-icons/react';
 import { Button } from '@/components/ui/Button';
 import { EmptyState } from '@/components/ui/EmptyState';
+import { Skeleton } from '@/components/ui/Skeleton';
 import { TrackRow } from '@/components/music/TrackRow';
 import { useLibraryStore } from '@/stores/library';
 import { usePlayerStore } from '@/stores/player';
@@ -13,8 +14,19 @@ import { toTrack } from '@/types/music';
 export default function LikedSongsPage() {
   const router = useRouter();
   const likedTracks = useLibraryStore((s) => s.likedTracks);
+  const hydrated = useLibraryStore((s) => s.hydrated);
   const playTrack = usePlayerStore((s) => s.playTrack);
   const theme = usePreferencesStore((s) => s.theme);
+
+  if (!hydrated) {
+    return (
+      <main className="flex flex-col gap-4 px-[20px] pt-8">
+        <Skeleton className="h-[150px] w-full" />
+        <Skeleton className="h-[64px] w-full" />
+        <Skeleton className="h-[64px] w-full" />
+      </main>
+    );
+  }
 
   const tracks = likedTracks.map(toTrack);
   const headerBg =
@@ -46,7 +58,7 @@ export default function LikedSongsPage() {
               <h1 className="font-[family-name:var(--font-display)] text-[28px] font-extrabold leading-tight tracking-[-0.02em]">
                 Liked Songs
               </h1>
-              <p className="mt-0.5 font-[family-name:var(--font-mono)] text-[13px] font-bold tabular-nums text-[var(--ink-muted)]">
+              <p className="mt-0.5 font-[family-name:var(--font-mono)] text-[13px] font-bold tabular-nums text-[var(--ink)]">
                 {tracks.length} lagu
               </p>
             </div>

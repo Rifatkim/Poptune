@@ -8,6 +8,11 @@ import type { Track } from '@/types/music';
 export function AudioController({ onTrackStarted }: { onTrackStarted?: (track: Track) => void }) {
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const lastRecordedTrackId = useRef<number | null>(null);
+  const onTrackStartedRef = useRef(onTrackStarted);
+
+  useEffect(() => {
+    onTrackStartedRef.current = onTrackStarted;
+  }, [onTrackStarted]);
 
   const currentTrack = usePlayerStore((s) => s.currentTrack);
   const status = usePlayerStore((s) => s.status);
@@ -23,51 +28,66 @@ export function AudioController({ onTrackStarted }: { onTrackStarted?: (track: T
   const togglePlay = usePlayerStore((s) => s.togglePlay);
   const seek = usePlayerStore((s) => s.seek);
 
+  const trackId = currentTrack?.id ?? null;
+  const trackPreviewUrl = currentTrack?.previewUrl ?? '';
+  const trackCover = currentTrack?.album.coverBig || currentTrack?.album.cover || '';
+
   // Extract pigment whenever active track changes
   useEffect(() => {
-    if (!currentTrack) return;
+    if (!trackId || !trackCover) return;
     let cancelled = false;
-    extractPigment(currentTrack.album.coverBig || currentTrack.album.cover).then((hex) => {
+    extractPigment(trackCover).then((hex) => {
       if (!cancelled) setPigment(hex);
     });
     return () => {
       cancelled = true;
     };
-  }, [currentTrack?.id, currentTrack?.album.coverBig, currentTrack?.album.cover, setPigment, currentTrack]);
+  }, [trackId, trackCover, setPigment]);
 
-  // Load new track or refresh empty preview URL
+  // Load new track or refresh empty preview URL (runs strictly on track/preview change, not status/callback churn)
   useEffect(() => {
     const audio = audioRef.current;
-    if (!audio || !currentTrack) return;
+    const state = usePlayerStore.getState();
+    const active = state.currentTrack;
+    if (!audio || !active) return;
 
-    if (!currentTrack.previewUrl) {
-      void refreshAndRetryPreview();
+    if (!active.previewUrl) {
+      if (state.status === 'loading' && !state.isRefreshingPreview && !state.hasRetriedPreview) {
+        void refreshAndRetryPreview();
+      }
       return;
     }
 
-    if (audio.src !== currentTrack.previewUrl) {
-      audio.src = currentTrack.previewUrl;
+    if (audio.src !== active.previewUrl) {
+      audio.src = active.previewUrl;
       audio.load();
     }
 
-    if (status === 'loading' || status === 'playing') {
+    if (state.status === 'loading' || state.status === 'playing') {
+      const targetId = active.id;
       audio
         .play()
         .then(() => {
+          const latest = usePlayerStore.getState();
+          if (latest.currentTrack?.id !== targetId) return;
+          if (latest.status === 'paused' || latest.status === 'idle') {
+            audio.pause();
+            return;
+          }
           setStatus('playing');
-          if (lastRecordedTrackId.current !== currentTrack.id) {
-            lastRecordedTrackId.current = currentTrack.id;
-            onTrackStarted?.(currentTrack);
+          if (lastRecordedTrackId.current !== targetId) {
+            lastRecordedTrackId.current = targetId;
+            onTrackStartedRef.current?.(latest.currentTrack);
           }
         })
         .catch(() => {
-          // Browser autoplay block or transient error; keep paused without crashing
-          if (usePlayerStore.getState().status === 'loading') {
+          const latest = usePlayerStore.getState();
+          if (latest.currentTrack?.id === targetId && latest.status === 'loading') {
             setStatus('paused');
           }
         });
     }
-  }, [currentTrack?.id, currentTrack?.previewUrl, currentTrack, status, refreshAndRetryPreview, setStatus, onTrackStarted]);
+  }, [trackId, trackPreviewUrl, refreshAndRetryPreview, setStatus]);
 
   // Sync play/pause transitions
   useEffect(() => {

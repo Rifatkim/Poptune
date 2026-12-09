@@ -188,11 +188,14 @@ export class SupabaseLibraryRepository implements LibraryRepository {
   }
 
   async addLike(snapshot: TrackSnapshot): Promise<void> {
-    const { error } = await this.client.from('liked_tracks').upsert({
-      user_id: this.userId,
-      deezer_track_id: snapshot.id,
-      track_snapshot: snapshot,
-    });
+    const { error } = await this.client.from('liked_tracks').upsert(
+      {
+        user_id: this.userId,
+        deezer_track_id: snapshot.id,
+        track_snapshot: snapshot,
+      },
+      { onConflict: 'user_id,deezer_track_id', ignoreDuplicates: true },
+    );
     if (error) throw error;
   }
 

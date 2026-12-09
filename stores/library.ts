@@ -67,7 +67,7 @@ export const useLibraryStore = create<LibraryState>((set, get) => ({
       const data = await activeRepo.loadAll();
       set({
         likedTracks: data.likedTracks,
-        playlists: data.playlists,
+        playlists: data.playlists.filter((p) => !pendingDeletes.has(p.id)),
         recentPlays: data.recentPlays,
         hydrated: true,
       });

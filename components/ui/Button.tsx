@@ -18,7 +18,7 @@ const VARIANT_CLASSES: Record<ButtonVariant, string> = {
   secondary:
     'border-[2.5px] border-[var(--ink)] bg-[var(--card)] text-[var(--ink)] font-bold shadow-[var(--shadow-sm)]',
   destructive:
-    'border-[2.5px] border-[var(--ink)] bg-[var(--danger)] text-white font-bold shadow-[var(--shadow-md)]',
+    'border-[2.5px] border-[var(--ink)] bg-[var(--danger)] text-[#121212] font-extrabold shadow-[var(--shadow-md)]',
   ghost:
     'border-[2px] border-transparent bg-transparent text-[var(--ink)] font-semibold shadow-none',
   icon:
