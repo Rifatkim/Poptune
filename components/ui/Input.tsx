@@ -32,7 +32,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
           className={cn(
             'relative flex min-h-[48px] w-full items-center rounded-[12px] border-[2.5px] bg-[var(--card)] shadow-[var(--shadow-sm)] transition-colors',
             error ? 'border-[var(--danger)]' : 'border-[var(--ink)]',
-            'focus-within:outline-[3px] focus-within:outline-[var(--action)] focus-within:outline-offset-2',
+            'focus-within:ring-[2.5px] focus-within:ring-[var(--action)] focus-within:ring-offset-2 focus-within:ring-offset-[var(--paper)]',
           )}
         >
           {leftIcon && (
@@ -47,7 +47,7 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
             aria-invalid={Boolean(error)}
             aria-describedby={error ? errorId : undefined}
             className={cn(
-              'h-full w-full bg-transparent px-3.5 py-2.5 text-[16px] font-medium text-[var(--ink)] placeholder:text-[var(--ink-muted)] focus:outline-none',
+              'h-full w-full appearance-none bg-transparent px-3.5 py-2.5 text-[16px] font-medium text-[var(--ink)] placeholder:text-[var(--ink-muted)] focus:outline-none focus-visible:outline-none',
               leftIcon && 'pl-2.5',
               onClear && hasValue && 'pr-12',
               className,

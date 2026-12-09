@@ -53,6 +53,7 @@ describe('Neo-brutal UI primitives and toast system', () => {
 
     const input = screen.getByDisplayValue('hindia');
     expect(input.className).toContain('text-[16px]');
+    expect(input.className).toContain('focus-visible:outline-none');
     expect(screen.getByRole('alert')).toHaveTextContent('Wajib diisi');
 
     fireEvent.click(screen.getByRole('button', { name: 'Hapus' }));

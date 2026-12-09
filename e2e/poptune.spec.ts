@@ -31,8 +31,11 @@ test.describe('Poptune mobile core journeys', () => {
     await expect(page.getByText('Jelajahi semua genre')).toBeVisible();
     await page.screenshot({ path: 'test-results/03-search-empty.png' });
 
-    await page.getByPlaceholder(/Cari lagu, artis, atau album/i).fill('hindia');
+    const searchInput = page.getByPlaceholder(/Cari lagu, artis, atau album/i);
+    await searchInput.focus();
+    await searchInput.fill('hindia');
     await expect(page.getByTestId('track-row-3001')).toBeVisible();
+    await page.screenshot({ path: 'test-results/03b-search-focused.png' });
 
     await page.getByRole('button', { name: /Putar Rumah Ke Rumah/i }).click();
     await expect(page.getByTestId('track-row-3001')).toContainText('Rumah Ke Rumah');

@@ -25,6 +25,8 @@ describe('Mobile-native shell and design tokens', () => {
       '--shadow-lg: 8px 8px 0 var(--ink)',
       '-webkit-tap-highlight-color: transparent',
       '--action: #7C93FF',
+      '::-webkit-search-cancel-button',
+      '@layer base',
     ]) {
       expect(css).toContain(token);
     }

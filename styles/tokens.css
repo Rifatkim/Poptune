@@ -69,6 +69,16 @@ select {
   font-size: 16px;
 }
 
+/* Hide native browser search cancel icon so only the custom clear button renders */
+input[type="search"]::-webkit-search-cancel-button,
+input[type="search"]::-webkit-search-decoration,
+input[type="search"]::-webkit-search-results-button,
+input[type="search"]::-webkit-search-results-decoration {
+  -webkit-appearance: none;
+  appearance: none;
+  display: none;
+}
+
 /* Instant tap response & prevent long-press text selection on controls only */
 button,
 a,
@@ -97,10 +107,12 @@ a,
   }
 }
 
-/* Visible focus indicator for keyboard & switch navigation */
-:focus-visible {
-  outline: 3px solid var(--action);
-  outline-offset: 2px;
+/* Visible focus indicator for keyboard & switch navigation (layered so utilities can override on compound inputs) */
+@layer base {
+  :focus-visible {
+    outline: 3px solid var(--action);
+    outline-offset: 2px;
+  }
 }
 
 /* Desktop backdrop dot-grid pattern (applied >= 768px) */

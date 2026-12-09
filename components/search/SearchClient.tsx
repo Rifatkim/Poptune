@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
@@ -43,6 +43,7 @@ export function SearchClient() {
   const initialGenreId = Number(searchParams.get('genre') || 0);
   const initialGenreName = searchParams.get('name') || '';
 
+  const inputRef = useRef<HTMLInputElement | null>(null);
   const [query, setQuery] = useState('');
   const [history, setHistory] = useState<string[]>([]);
   const [selectedGenre, setSelectedGenre] = useState<{ id: number; name: string } | null>(
@@ -56,15 +57,26 @@ export function SearchClient() {
   }, []);
 
   useEffect(() => {
-    if (debouncedQuery.length >= 2) {
+    if (debouncedQuery.length > 0) {
       setSelectedGenre(null);
-      setHistory((prev) => {
-        const next = [debouncedQuery, ...prev.filter((h) => h.toLowerCase() !== debouncedQuery.toLowerCase())].slice(0, 8);
-        saveHistory(next);
-        return next;
-      });
     }
   }, [debouncedQuery]);
+
+  const commitHistory = useCallback((rawTerm: string) => {
+    const clean = rawTerm.trim();
+    if (!clean) return;
+    setHistory((prev) => {
+      const next = [clean, ...prev.filter((h) => h.toLowerCase() !== clean.toLowerCase())].slice(0, 8);
+      saveHistory(next);
+      return next;
+    });
+  }, []);
+
+  const handleSearchSubmit = (e: FormEvent) => {
+    e.preventDefault();
+    commitHistory(query);
+    inputRef.current?.blur();
+  };
 
   const genresQuery = useQuery({
     queryKey: ['genres'],
@@ -109,16 +121,19 @@ export function SearchClient() {
         <h1 className="mb-3 font-[family-name:var(--font-display)] text-[30px] font-extrabold leading-none tracking-[-0.02em]">
           Cari
         </h1>
-        <Input
-          type="search"
-          enterKeyHint="search"
-          aria-label="Cari lagu, artis, atau album"
-          placeholder="Cari lagu, artis, atau album..."
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          onClear={() => setQuery('')}
-          leftIcon={<MagnifyingGlass size={20} weight="bold" />}
-        />
+        <form role="search" onSubmit={handleSearchSubmit}>
+          <Input
+            ref={inputRef}
+            type="search"
+            enterKeyHint="search"
+            aria-label="Cari lagu, artis, atau album"
+            placeholder="Cari lagu, artis, atau album..."
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            onClear={() => setQuery('')}
+            leftIcon={<MagnifyingGlass size={20} weight="bold" />}
+          />
+        </form>
       </header>
 
       <div className="flex flex-col gap-6 px-[20px] pt-5">
@@ -150,7 +165,10 @@ export function SearchClient() {
                   >
                     Lagu
                   </h2>
-                  <div className="flex flex-col gap-1">
+                  <div
+                    className="flex flex-col gap-1"
+                    onClickCapture={() => commitHistory(query || debouncedQuery)}
+                  >
                     {searchQuery.data.tracks.map((track) => (
                       <TrackRow
                         key={track.id}
@@ -177,6 +195,7 @@ export function SearchClient() {
                       <Link
                         key={artist.id}
                         href={`/artist/${artist.id}`}
+                        onClick={() => commitHistory(query || debouncedQuery)}
                         className="nb-press flex w-[108px] shrink-0 flex-col items-center gap-2 rounded-[12px] border-[2px] border-[var(--ink)] bg-[var(--card)] p-2.5 text-center shadow-[var(--shadow-sm)]"
                       >
                         <div className="relative h-[68px] w-[68px] overflow-hidden rounded-full border-[2px] border-[var(--ink)]">
@@ -203,7 +222,10 @@ export function SearchClient() {
                   >
                     Album
                   </h2>
-                  <div className="grid grid-cols-2 gap-[12px] py-1">
+                  <div
+                    className="grid grid-cols-2 gap-[12px] py-1"
+                    onClickCapture={() => commitHistory(query || debouncedQuery)}
+                  >
                     {searchQuery.data.albums.map((album, idx) => (
                       <AlbumCard
                         key={album.id}

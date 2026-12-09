@@ -96,4 +96,58 @@ describe('Search screen with 300ms debounce, history, and genre grid', () => {
 
     expect(screen.getByText('Hasil tidak ditemukan')).toBeInTheDocument();
   });
+
+  it('only saves search history on keyboard submit or clicking a result, never while merely typing', async () => {
+    vi.useFakeTimers();
+    vi.spyOn(deezer, 'getGenres').mockResolvedValue([]);
+    vi.spyOn(deezer, 'searchAll').mockResolvedValue({
+      tracks: [
+        {
+          id: 4801,
+          title: 'Jiwaku Days',
+          duration: 294,
+          previewUrl: 'https://cdnt-preview.dzcdn.net/4801.mp3',
+          artist: { id: 48, name: 'JKT48', picture: '/cover-placeholder.svg' },
+          album: { id: 480, title: 'Album 48', cover: '/cover-placeholder.svg', coverBig: '/cover-placeholder.svg' },
+        },
+      ],
+      artists: [{ id: 48, name: 'JKT48', picture: '/cover-placeholder.svg' }],
+      albums: [],
+    });
+
+    renderWithQuery(<SearchClient />);
+
+    const input = screen.getByPlaceholderText(/Cari lagu, artis, atau album/i);
+    fireEvent.change(input, { target: { value: 'jkt' } });
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(350);
+      await Promise.resolve();
+    });
+
+    fireEvent.change(input, { target: { value: 'jkt48' } });
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(350);
+    });
+    await act(async () => {
+      await Promise.resolve();
+      await vi.advanceTimersByTimeAsync(10);
+    });
+
+    // Merely typing must NOT save partial or unsubmitted terms to history
+    expect(window.localStorage.getItem('poptune_search_history')).toBeNull();
+
+    // Clicking a search result commits the query to history
+    fireEvent.click(screen.getByRole('button', { name: /Putar Jiwaku Days/i }));
+    expect(JSON.parse(window.localStorage.getItem('poptune_search_history') || '[]')).toEqual(['jkt48']);
+
+    // Submitting another query via keyboard Search/Enter also commits it to history
+    fireEvent.change(input, { target: { value: 'tulus' } });
+    const form = input.closest('form');
+    expect(form).not.toBeNull();
+    fireEvent.submit(form!);
+    expect(JSON.parse(window.localStorage.getItem('poptune_search_history') || '[]')).toEqual([
+      'tulus',
+      'jkt48',
+    ]);
+  });
 });
