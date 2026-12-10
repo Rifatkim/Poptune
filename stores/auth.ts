@@ -18,6 +18,7 @@ export type AuthStatus = 'loading' | 'authenticated' | 'guest' | 'unauthenticate
 interface AuthState {
   status: AuthStatus;
   user: AuthUser | null;
+  needsOnboarding: boolean;
   guestNudgeOpen: boolean;
   hasShownGuestNudge: boolean;
   hydrate: () => Promise<void>;
@@ -25,15 +26,29 @@ interface AuthState {
   signInWithEmail: (email: string, password: string) => Promise<{ error?: string }>;
   signUpWithEmail: (email: string, password: string, displayName: string) => Promise<{ error?: string }>;
   signInWithGoogle: () => Promise<{ error?: string }>;
+  completeOnboarding: (displayName: string) => Promise<{ error?: string }>;
   signOut: () => Promise<void>;
   requestGuestNudge: () => void;
   dismissGuestNudge: () => void;
   reset: () => void;
 }
 
+function isFirstTimeGoogleUser(sessionUser: {
+  app_metadata?: Record<string, unknown>;
+  user_metadata?: Record<string, unknown>;
+}): boolean {
+  const provider = sessionUser.app_metadata?.provider;
+  const providers = Array.isArray(sessionUser.app_metadata?.providers)
+    ? (sessionUser.app_metadata?.providers as unknown[])
+    : [];
+  const isGoogle = provider === 'google' || providers.includes('google');
+  return isGoogle && sessionUser.user_metadata?.poptune_onboarded !== true;
+}
+
 export const useAuthStore = create<AuthState>((set, get) => ({
   status: 'loading',
   user: null,
+  needsOnboarding: false,
   guestNudgeOpen: false,
   hasShownGuestNudge: false,
 
@@ -42,23 +57,40 @@ export const useAuthStore = create<AuthState>((set, get) => ({
 
     if (client) {
       try {
-        const { data } = await client.auth.getUser();
-        if (data.user) {
-          const meta = data.user.user_metadata ?? {};
+        // Fast local read first (<2ms): avoids blocking initial render on HTTPS round-trip when no session exists
+        const { data: sessionData } = await client.auth.getSession();
+        const sessionUser = sessionData?.session?.user ?? null;
+
+        if (sessionUser) {
+          const meta = sessionUser.user_metadata ?? {};
           const displayName =
             meta.full_name ||
             meta.name ||
-            data.user.email?.split('@')[0] ||
+            sessionUser.email?.split('@')[0] ||
             'Pendengar';
           set({
             status: 'authenticated',
+            needsOnboarding: isFirstTimeGoogleUser(sessionUser),
             user: {
-              id: data.user.id,
-              email: data.user.email ?? '',
+              id: sessionUser.id,
+              email: sessionUser.email ?? '',
               displayName: String(displayName),
               avatarUrl: typeof meta.avatar_url === 'string' ? meta.avatar_url : undefined,
             },
           });
+
+          // Revalidate token asynchronously in background without blocking UI transitions
+          void client.auth.getUser().then(({ data, error }) => {
+            if (error || !data.user) {
+              const isGuest =
+                typeof window !== 'undefined' && window.localStorage.getItem(GUEST_KEY) === '1';
+              set({
+                status: isGuest ? 'guest' : 'unauthenticated',
+                user: null,
+                needsOnboarding: false,
+              });
+            }
+          }).catch(() => {});
           return;
         }
       } catch {
@@ -67,11 +99,11 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     }
 
     if (typeof window !== 'undefined' && window.localStorage.getItem(GUEST_KEY) === '1') {
-      set({ status: 'guest', user: null });
+      set({ status: 'guest', user: null, needsOnboarding: false });
       return;
     }
 
-    set({ status: 'unauthenticated', user: null });
+    set({ status: 'unauthenticated', user: null, needsOnboarding: false });
   },
 
   enterGuestMode: () => {
@@ -119,6 +151,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       options: {
         data: {
           full_name: displayName.trim() || email.split('@')[0],
+          poptune_onboarded: true,
         },
       },
     });
@@ -152,6 +185,48 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     return {};
   },
 
+  completeOnboarding: async (displayName) => {
+    const trimmed = displayName.trim();
+    if (!trimmed) {
+      return { error: 'Nama tampilan wajib diisi.' };
+    }
+    if (trimmed.length > 50) {
+      return { error: 'Nama tampilan maksimal 50 karakter.' };
+    }
+
+    const client = createSupabaseBrowserClient();
+    const currentUser = get().user;
+    if (!client || !currentUser) {
+      return { error: 'Sesi login tidak ditemukan. Silakan masuk ulang.' };
+    }
+
+    const { error } = await client.auth.updateUser({
+      data: {
+        full_name: trimmed,
+        poptune_onboarded: true,
+      },
+    });
+    if (error) {
+      return { error: 'Gagal menyimpan nama tampilan. Coba lagi.' };
+    }
+
+    // Best-effort sync to public.profiles so database display_name matches auth metadata
+    await client
+      .from('profiles')
+      .update({ display_name: trimmed })
+      .eq('id', currentUser.id)
+      .then(() => {}, () => {});
+
+    if (typeof window !== 'undefined') {
+      window.localStorage.removeItem(GUEST_KEY);
+    }
+    set({
+      needsOnboarding: false,
+      user: { ...currentUser, displayName: trimmed },
+    });
+    return {};
+  },
+
   signOut: async () => {
     const client = createSupabaseBrowserClient();
     if (client) {
@@ -160,12 +235,18 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     if (typeof window !== 'undefined') {
       window.localStorage.removeItem(GUEST_KEY);
     }
-    set({ status: 'unauthenticated', user: null, guestNudgeOpen: false, hasShownGuestNudge: false });
+    set({
+      status: 'unauthenticated',
+      user: null,
+      needsOnboarding: false,
+      guestNudgeOpen: false,
+      hasShownGuestNudge: false,
+    });
   },
 
   requestGuestNudge: () => {
-    const { status, hasShownGuestNudge } = get();
-    if (status === 'guest' && !hasShownGuestNudge) {
+    const { status } = get();
+    if (status !== 'authenticated') {
       set({ guestNudgeOpen: true, hasShownGuestNudge: true });
     }
   },
@@ -176,6 +257,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     set({
       status: 'loading',
       user: null,
+      needsOnboarding: false,
       guestNudgeOpen: false,
       hasShownGuestNudge: false,
     }),

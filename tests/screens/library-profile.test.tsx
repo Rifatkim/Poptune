@@ -30,7 +30,11 @@ describe('Library, Playlist Detail, and Profile screens', () => {
     useAuthStore.setState({ status: 'guest', user: null, guestNudgeOpen: false, hasShownGuestNudge: false });
   });
 
-  it('renders Koleksimu, Liked Songs pink card, and creates playlist via + Playlist dialog', async () => {
+  it('renders Koleksimu, Liked Songs pink card, and creates playlist via + Playlist dialog when authenticated', async () => {
+    useAuthStore.setState({
+      status: 'authenticated',
+      user: { id: 'user-1', email: 'u@test.com', displayName: 'Rifat' },
+    });
     await useLibraryStore.getState().load('guest');
     render(<LibraryClient />);
 
@@ -54,7 +58,21 @@ describe('Library, Playlist Detail, and Profile screens', () => {
     });
   });
 
+  it('allows Guest Mode to open Koleksimu and opens login prompt when tapping + Playlist', async () => {
+    await useLibraryStore.getState().load('guest');
+    render(<LibraryClient />);
+
+    expect(screen.getByText('Koleksimu')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /\+ Playlist/i }));
+    expect(useAuthStore.getState().guestNudgeOpen).toBe(true);
+    expect(screen.queryByLabelText(/Nama playlist/i)).not.toBeInTheDocument();
+  });
+
   it('requires confirmation dialog showing playlist name before deleting with 5s undo', async () => {
+    useAuthStore.setState({
+      status: 'authenticated',
+      user: { id: 'user-1', email: 'u@test.com', displayName: 'Rifat' },
+    });
     await useLibraryStore.getState().load('guest');
     const created = await useLibraryStore.getState().createPlaylist('Malam Tenang', '#8CC8FF');
     if (!('id' in created)) throw new Error('expected playlist');

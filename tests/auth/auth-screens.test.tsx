@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import WelcomePage from '@/app/(auth)/welcome/page';
 import LoginPage from '@/app/(auth)/login/page';
+import OnboardingPage from '@/app/(auth)/onboarding/page';
 import { GuestNudgeSheet } from '@/components/auth/GuestNudgeSheet';
 import { useAuthStore } from '@/stores/auth';
 
@@ -53,12 +54,56 @@ describe('Welcome, Login, and GuestNudgeSheet', () => {
     expect(guestFallback.className).toContain('min-h-[44px]');
   });
 
-  it('renders GuestNudgeSheet when open and dismisses cleanly on Lewati', () => {
+  it('triggers signInWithGoogle when Lanjut dengan Google is clicked on /login', async () => {
+    const googleSpy = vi.fn().mockResolvedValue({});
+    useAuthStore.setState({ signInWithGoogle: googleSpy });
+
+    render(<LoginPage />);
+
+    const googleBtn = screen.getByRole('button', { name: /Lanjut dengan Google/i });
+    fireEvent.click(googleBtn);
+
+    await waitFor(() => {
+      expect(googleSpy).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  it('renders GuestNudgeSheet when open and dismisses cleanly on Nanti saja', () => {
     useAuthStore.setState({ status: 'guest', guestNudgeOpen: true, hasShownGuestNudge: true });
     render(<GuestNudgeSheet />);
 
-    expect(screen.getByText('Masuk untuk menyimpan selamanya')).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'Lewati' }));
+    expect(screen.getByText('Masuk dulu untuk fitur ini')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Nanti saja' }));
     expect(useAuthStore.getState().guestNudgeOpen).toBe(false);
+  });
+
+  it('requires display name on /onboarding for first-time Google user and redirects to / on save', async () => {
+    const completeSpy = vi.fn().mockResolvedValue({});
+    useAuthStore.setState({
+      status: 'authenticated',
+      needsOnboarding: true,
+      user: { id: 'u1', email: 'rifat@gmail.com', displayName: 'Google Name' },
+      completeOnboarding: completeSpy,
+    });
+
+    render(<OnboardingPage />);
+
+    const nameInput = screen.getByLabelText(/Nama tampilan/i) as HTMLInputElement;
+    expect(nameInput.value).toBe('Google Name');
+
+    fireEvent.change(nameInput, { target: { value: '   ' } });
+    fireEvent.click(screen.getByRole('button', { name: /Simpan & mulai dengar/i }));
+    await waitFor(() => {
+      expect(screen.getByText(/Nama tampilan wajib diisi/i)).toBeInTheDocument();
+    });
+    expect(completeSpy).not.toHaveBeenCalled();
+
+    fireEvent.change(nameInput, { target: { value: 'Rifat Pop' } });
+    fireEvent.click(screen.getByRole('button', { name: /Simpan & mulai dengar/i }));
+
+    await waitFor(() => {
+      expect(completeSpy).toHaveBeenCalledWith('Rifat Pop');
+      expect(replaceMock).toHaveBeenCalledWith('/');
+    });
   });
 });

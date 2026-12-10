@@ -8,6 +8,21 @@ export async function middleware(request: NextRequest) {
     return NextResponse.next();
   }
 
+  // Skip network auth round-trip on router prefetches or when no Supabase auth cookie exists
+  if (
+    request.headers.get('next-router-prefetch') === '1' ||
+    request.headers.get('purpose') === 'prefetch'
+  ) {
+    return NextResponse.next();
+  }
+
+  const hasSupabaseCookie = request.cookies
+    .getAll()
+    .some((cookie) => cookie.name.startsWith('sb-'));
+  if (!hasSupabaseCookie) {
+    return NextResponse.next();
+  }
+
   let response = NextResponse.next({ request });
 
   const supabase = createServerClient(config.url, config.anonKey, {

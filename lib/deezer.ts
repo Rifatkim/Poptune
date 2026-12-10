@@ -87,22 +87,16 @@ export async function searchAll(query: string): Promise<SearchResult> {
   const encoded = encodeURIComponent(query.trim());
   if (!encoded) return { tracks: [], artists: [], albums: [] };
 
-  const [tracksRaw, artistsRaw, albumsRaw] = await Promise.all([
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    fetchProxy<any>(`search/track?q=${encoded}&limit=12`),
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    fetchProxy<any>(`search/artist?q=${encoded}&limit=6`),
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    fetchProxy<any>(`search/album?q=${encoded}&limit=6`),
-  ]);
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const raw = await fetchProxy<any>(`search/all?q=${encoded}`);
 
   return {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    tracks: Array.isArray(tracksRaw?.data) ? tracksRaw.data.map((t: any) => normalizeTrack(t)) : [],
+    tracks: Array.isArray(raw?.tracks?.data) ? raw.tracks.data.map((t: any) => normalizeTrack(t)) : [],
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    artists: Array.isArray(artistsRaw?.data) ? artistsRaw.data.map((a: any) => normalizeArtist(a)) : [],
+    artists: Array.isArray(raw?.artists?.data) ? raw.artists.data.map((a: any) => normalizeArtist(a)) : [],
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    albums: Array.isArray(albumsRaw?.data) ? albumsRaw.data.map((a: any) => normalizeAlbum(a)) : [],
+    albums: Array.isArray(raw?.albums?.data) ? raw.albums.data.map((a: any) => normalizeAlbum(a)) : [],
   };
 }
 

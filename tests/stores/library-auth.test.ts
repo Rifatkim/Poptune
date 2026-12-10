@@ -52,6 +52,10 @@ describe('Auth, Guest Mode, and Undo-Safe Library Store', () => {
   });
 
   it('updates likes optimistically with no success toast and rolls back with error toast on failure', async () => {
+    useAuthStore.setState({
+      status: 'authenticated',
+      user: { id: 'user-1', email: 'u@test.com', displayName: 'User' },
+    });
     await useLibraryStore.getState().load('guest');
     await useLibraryStore.getState().toggleLike(sampleTrack);
 
@@ -87,6 +91,10 @@ describe('Auth, Guest Mode, and Undo-Safe Library Store', () => {
   });
 
   it('validates empty playlist names and guards duplicate track additions', async () => {
+    useAuthStore.setState({
+      status: 'authenticated',
+      user: { id: 'user-1', email: 'u@test.com', displayName: 'User' },
+    });
     await useLibraryStore.getState().load('guest');
 
     const bad = await useLibraryStore.getState().createPlaylist('   ', '#FFD23F');
@@ -129,6 +137,10 @@ describe('Auth, Guest Mode, and Undo-Safe Library Store', () => {
       recordRecentPlay: async () => {},
     };
 
+    useAuthStore.setState({
+      status: 'authenticated',
+      user: { id: 'user-1', email: 'u@test.com', displayName: 'User' },
+    });
     useLibraryStore.getState().setRepository(memoryRepo);
     const p1 = await useLibraryStore.getState().createPlaylist('Satu', '#FFD23F');
     const p2 = await useLibraryStore.getState().createPlaylist('Dua', '#FF5C8A');
@@ -171,6 +183,10 @@ describe('Auth, Guest Mode, and Undo-Safe Library Store', () => {
   });
 
   it('excludes pending-delete playlists when reloading library before timer expires (Review Important #4)', async () => {
+    useAuthStore.setState({
+      status: 'authenticated',
+      user: { id: 'user-1', email: 'u@test.com', displayName: 'User' },
+    });
     await useLibraryStore.getState().load('guest');
     const pl = await useLibraryStore.getState().createPlaylist('Akan Dihapus', '#FFD23F');
     if (!('id' in pl)) throw new Error('expected playlist');
@@ -179,5 +195,20 @@ describe('Auth, Guest Mode, and Undo-Safe Library Store', () => {
     // Simulate reload before 5s timer finishes
     await useLibraryStore.getState().load('guest');
     expect(useLibraryStore.getState().playlists.some((p) => p.id === pl.id)).toBe(false);
+  });
+
+  it('triggers login popup and blocks mutations when Guest Mode tries to like or create playlist', async () => {
+    useAuthStore.setState({ status: 'guest', user: null, guestNudgeOpen: false });
+    await useLibraryStore.getState().load('guest');
+
+    await useLibraryStore.getState().toggleLike(sampleTrack);
+    expect(useLibraryStore.getState().likedTracks).toHaveLength(0);
+    expect(useAuthStore.getState().guestNudgeOpen).toBe(true);
+
+    useAuthStore.getState().dismissGuestNudge();
+    const res = await useLibraryStore.getState().createPlaylist('Tamu Playlist', '#FFD23F');
+    expect('error' in res).toBe(true);
+    expect(useLibraryStore.getState().playlists).toHaveLength(0);
+    expect(useAuthStore.getState().guestNudgeOpen).toBe(true);
   });
 });

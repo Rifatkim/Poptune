@@ -49,19 +49,17 @@ test.describe('Poptune mobile core journeys', () => {
     await expect(page.getByRole('button', { name: 'Antrean' })).toBeVisible();
     await page.screenshot({ path: 'test-results/04-now-playing.png' });
 
-    // Like track from Now Playing (dismiss guest nudge sheet if it appears)
+    // Like track from Now Playing -> Guest Mode opens 1/3 bottom login popup
     await page.getByRole('button', { name: /Sukai lagu/i }).click();
-    const skipNudge = page.getByRole('button', { name: 'Lewati' });
-    if (await skipNudge.isVisible({ timeout: 1500 }).catch(() => false)) {
-      await skipNudge.click();
-    }
+    await expect(page.getByText('Masuk dulu untuk fitur ini')).toBeVisible();
+    await page.getByRole('button', { name: 'Nanti saja' }).click();
 
-    // Close Now Playing back to Search, then open Library
+    // Close Now Playing back to Search, then open Library (accessible in Guest Mode)
     await page.getByRole('button', { name: /Tutup layar sekarang diputar/i }).click();
     await page.getByRole('link', { name: 'Library' }).click();
     await page.waitForURL('**/library');
     await expect(page.getByText('Koleksimu')).toBeVisible();
-    await expect(page.getByText('1 lagu disukai')).toBeVisible();
+    await expect(page.getByText('0 lagu disukai')).toBeVisible();
 
     for (const label of ['Playlist', 'Artis', 'Album']) {
       const box = await page
@@ -72,37 +70,11 @@ test.describe('Poptune mobile core journeys', () => {
       expect(box!.height, `Chip ${label} squished`).toBeGreaterThanOrEqual(44);
     }
 
-    // Create playlist "Vibe Senja"
+    // Tapping + Playlist in Guest Mode opens the 1/3 bottom login popup
     await page.getByRole('button', { name: /\+ Playlist/i }).click();
-    await page.getByLabel(/Nama playlist/i).fill('Vibe Senja');
-    await page.getByRole('button', { name: 'Buat playlist' }).click();
-    await expect(page.getByRole('link', { name: /Vibe Senja/i })).toBeVisible();
+    await expect(page.getByText('Masuk dulu untuk fitur ini')).toBeVisible();
+    await page.getByRole('button', { name: 'Nanti saja' }).click();
     await page.screenshot({ path: 'test-results/05-library.png' });
-
-    // Add track to "Vibe Senja" from Liked Songs + verify duplicate guard
-    await page.getByRole('link', { name: /Liked Songs/i }).click();
-    await page.waitForURL('**/liked');
-    await page.getByRole('button', { name: /Opsi lagu Rumah Ke Rumah/i }).click();
-    await page.getByRole('button', { name: 'Tambah ke playlist' }).click();
-    await page.getByRole('button', { name: /Vibe Senja/i }).click();
-    await expect(page.getByText('Ditambahkan ke Vibe Senja')).toBeVisible();
-
-    // Duplicate add check
-    await page.getByRole('button', { name: /Opsi lagu Rumah Ke Rumah/i }).click();
-    await page.getByRole('button', { name: 'Tambah ke playlist' }).click();
-    await page.getByRole('button', { name: /Vibe Senja/i }).click();
-    await expect(page.getByText('Sudah ada di playlist ini')).toBeVisible();
-
-    // Open Vibe Senja -> Delete -> Confirm -> Undo restores it
-    await page.getByRole('link', { name: 'Library' }).click();
-    await page.getByRole('link', { name: /Vibe Senja/i }).click();
-    await page.getByRole('button', { name: /Hapus playlist/i }).click();
-    await expect(page.getByText('Hapus "Vibe Senja"?')).toBeVisible();
-    await page.getByRole('button', { name: /^Hapus$/i }).click();
-
-    await page.waitForURL('**/library');
-    await page.getByRole('button', { name: 'Urungkan' }).click();
-    await expect(page.getByRole('link', { name: /Vibe Senja/i })).toBeVisible();
 
     // Toggle dark mode on Profile and capture screenshot
     await page.getByRole('link', { name: 'Profil' }).click();

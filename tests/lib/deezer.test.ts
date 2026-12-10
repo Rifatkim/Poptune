@@ -12,6 +12,7 @@ describe('Deezer whitelist, normalization, and proxy route', () => {
   it('allows all spec-whitelisted endpoints with proper cache TTLs', () => {
     expect(validateDeezerPath(['search'])).toEqual({ ok: true, upstreamPath: 'search', revalidate: 300 });
     expect(validateDeezerPath(['search', 'track'])).toEqual({ ok: true, upstreamPath: 'search/track', revalidate: 300 });
+    expect(validateDeezerPath(['search', 'all'])).toEqual({ ok: true, upstreamPath: 'search/all', revalidate: 300 });
     expect(validateDeezerPath(['chart', '0'])).toEqual({ ok: true, upstreamPath: 'chart/0', revalidate: 3600 });
     expect(validateDeezerPath(['track', '3818963601'])).toEqual({ ok: true, upstreamPath: 'track/3818963601', revalidate: 60 });
     expect(validateDeezerPath(['album', '12345'])).toEqual({ ok: true, upstreamPath: 'album/12345', revalidate: 3600 });
@@ -60,6 +61,39 @@ describe('Deezer whitelist, normalization, and proxy route', () => {
     const errReq = new NextRequest('http://localhost:3000/api/deezer/search?q=hindia');
     const errRes = await GET(errReq, { params: Promise.resolve({ path: ['search'] }) });
     expect(errRes.status).toBe(502);
+  });
+
+  it('combines track, artist, and album search in GET /api/deezer/search/all and returns 504 on timeout', async () => {
+    const fetchSpy = vi.spyOn(globalThis, 'fetch');
+    fetchSpy
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify({ data: [{ id: 1, title: 'Secukupnya' }] }), { status: 200 }),
+      )
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify({ data: [{ id: 77, name: 'Hindia' }] }), { status: 200 }),
+      )
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify({ data: [{ id: 55, title: 'Menari Dengan Bayangan' }] }), {
+          status: 200,
+        }),
+      );
+
+    const allReq = new NextRequest('http://localhost:3000/api/deezer/search/all?q=hindia');
+    const allRes = await GET(allReq, { params: Promise.resolve({ path: ['search', 'all'] }) });
+    expect(allRes.status).toBe(200);
+    expect(fetchSpy).toHaveBeenCalledTimes(3);
+    const body = await allRes.json();
+    expect(body.tracks.data).toHaveLength(1);
+    expect(body.artists.data).toHaveLength(1);
+    expect(body.albums.data).toHaveLength(1);
+
+    const timeoutErr = new DOMException('The operation timed out.', 'TimeoutError');
+    fetchSpy.mockRejectedValueOnce(timeoutErr);
+    const slowReq = new NextRequest('http://localhost:3000/api/deezer/chart/0');
+    const slowRes = await GET(slowReq, { params: Promise.resolve({ path: ['chart', '0'] }) });
+    expect(slowRes.status).toBe(504);
+    const slowBody = await slowRes.json();
+    expect(slowBody.error).toMatch(/habis/i);
   });
 
   it('normalizes raw Deezer track payload cleanly', () => {

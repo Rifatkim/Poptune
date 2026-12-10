@@ -10,9 +10,17 @@ export async function GET(request: NextRequest) {
   if (code) {
     const supabase = await createSupabaseServerClient();
     if (supabase) {
-      const { error } = await supabase.auth.exchangeCodeForSession(code);
+      const { data, error } = await supabase.auth.exchangeCodeForSession(code);
       if (!error) {
-        return NextResponse.redirect(`${origin}${safeNext}`);
+        const user = data.user;
+        const provider = user?.app_metadata?.provider;
+        const providers = Array.isArray(user?.app_metadata?.providers)
+          ? (user.app_metadata.providers as unknown[])
+          : [];
+        const isGoogle = provider === 'google' || providers.includes('google');
+        const needsOnboarding = isGoogle && user?.user_metadata?.poptune_onboarded !== true;
+
+        return NextResponse.redirect(`${origin}${needsOnboarding ? '/onboarding' : safeNext}`);
       }
     }
   }

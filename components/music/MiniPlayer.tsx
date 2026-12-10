@@ -10,28 +10,42 @@ import { usePlayerStore } from '@/stores/player';
 import { usePreferencesStore } from '@/stores/preferences';
 import { cn } from '@/lib/cn';
 
+function MiniPlayerProgressBar() {
+  const currentTime = usePlayerStore((s) => s.currentTime);
+  const duration = usePlayerStore((s) => s.duration);
+  const progressPct = Math.min(100, Math.max(0, (currentTime / (duration || 30)) * 100));
+
+  return (
+    <div className="h-[3px] w-full bg-[var(--ink)]/20" aria-hidden="true">
+      <div
+        className="h-full bg-[var(--ink)] transition-[width] duration-150 ease-linear"
+        style={{ width: `${progressPct}%` }}
+      />
+    </div>
+  );
+}
+
 export function MiniPlayer() {
   const touchStartX = useRef<number | null>(null);
 
   const currentTrack = usePlayerStore((s) => s.currentTrack);
   const status = usePlayerStore((s) => s.status);
-  const currentTime = usePlayerStore((s) => s.currentTime);
-  const duration = usePlayerStore((s) => s.duration);
   const pigment = usePlayerStore((s) => s.pigment);
   const togglePlay = usePlayerStore((s) => s.togglePlay);
   const next = usePlayerStore((s) => s.next);
   const prev = usePlayerStore((s) => s.prev);
 
-  const likedTracks = useLibraryStore((s) => s.likedTracks);
+  const currentTrackId = currentTrack?.id;
+  const isLiked = useLibraryStore((s) =>
+    currentTrackId !== undefined ? s.likedTracks.some((t) => t.id === currentTrackId) : false,
+  );
   const toggleLike = useLibraryStore((s) => s.toggleLike);
   const theme = usePreferencesStore((s) => s.theme);
 
   if (!currentTrack) return null;
 
-  const isLiked = likedTracks.some((t) => t.id === currentTrack.id);
   const isPlaying = status === 'playing';
   const isLoading = status === 'loading';
-  const progressPct = Math.min(100, Math.max(0, (currentTime / (duration || 30)) * 100));
   const bgColor = theme === 'dark' ? '#24221F' : pigmentToTint(pigment, 0.72);
 
   return (
@@ -51,17 +65,12 @@ export function MiniPlayer() {
       }}
       className="relative z-30 w-full shrink-0 touch-pan-y border-t-[2.5px] border-[var(--ink)] text-[var(--ink)]"
     >
-      {/* 3px top progress bar */}
-      <div className="h-[3px] w-full bg-[var(--ink)]/20" aria-hidden="true">
-        <div
-          className="h-full bg-[var(--ink)] transition-[width] duration-150 ease-linear"
-          style={{ width: `${progressPct}%` }}
-        />
-      </div>
+      <MiniPlayerProgressBar />
 
       <div className="flex items-center gap-2.5 px-3 py-2">
         <Link
           href="/now-playing"
+          prefetch={true}
           aria-label={`Buka layar sedang diputar: ${currentTrack.title} oleh ${currentTrack.artist.name}`}
           className="flex min-w-0 flex-1 items-center gap-3"
         >

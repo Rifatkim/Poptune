@@ -25,7 +25,7 @@ export function validateDeezerPath(segments: string[]): DeezerPathValidation {
   }
 
   if (segments.length === 2) {
-    if (a === 'search' && (b === 'track' || b === 'artist' || b === 'album')) {
+    if (a === 'search' && (b === 'track' || b === 'artist' || b === 'album' || b === 'all')) {
       return { ok: true, upstreamPath: `search/${b}`, revalidate: 300 };
     }
     if (a === 'chart' && b === '0') {

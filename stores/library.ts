@@ -79,6 +79,11 @@ export const useLibraryStore = create<LibraryState>((set, get) => ({
   isLiked: (trackId) => get().likedTracks.some((t) => t.id === trackId),
 
   toggleLike: async (track) => {
+    if (useAuthStore.getState().status !== 'authenticated') {
+      useAuthStore.getState().requestGuestNudge();
+      return;
+    }
+
     const prevLikes = get().likedTracks;
     const alreadyLiked = prevLikes.some((t) => t.id === track.id);
     const snapshot = toTrackSnapshot(track);
@@ -88,7 +93,6 @@ export const useLibraryStore = create<LibraryState>((set, get) => ({
       set({ likedTracks: prevLikes.filter((t) => t.id !== track.id) });
     } else {
       set({ likedTracks: [snapshot, ...prevLikes] });
-      useAuthStore.getState().requestGuestNudge();
     }
 
     try {
@@ -107,6 +111,11 @@ export const useLibraryStore = create<LibraryState>((set, get) => ({
   },
 
   createPlaylist: async (rawName, pigment) => {
+    if (useAuthStore.getState().status !== 'authenticated') {
+      useAuthStore.getState().requestGuestNudge();
+      return { error: 'Masuk terlebih dahulu untuk membuat playlist.' };
+    }
+
     const name = rawName.trim();
     if (!name) {
       return { error: 'Nama playlist tidak boleh kosong' };
@@ -154,6 +163,11 @@ export const useLibraryStore = create<LibraryState>((set, get) => ({
   },
 
   addTrackToPlaylist: async (playlistId, track, onViewPlaylist) => {
+    if (useAuthStore.getState().status !== 'authenticated') {
+      useAuthStore.getState().requestGuestNudge();
+      return 'error';
+    }
+
     const playlist = get().playlists.find((p) => p.id === playlistId);
     if (!playlist) return 'error';
 

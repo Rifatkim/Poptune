@@ -1,5 +1,6 @@
 'use client';
 
+import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { Books, House, MagnifyingGlass, User } from '@phosphor-icons/react';
@@ -14,6 +15,13 @@ const NAV_ITEMS = [
 
 export function BottomNav() {
   const pathname = usePathname();
+  const [pendingHref, setPendingHref] = useState<string | null>(null);
+
+  useEffect(() => {
+    setPendingHref(null);
+  }, [pathname]);
+
+  const effectivePath = pendingHref ?? pathname;
 
   return (
     <nav
@@ -24,12 +32,16 @@ export function BottomNav() {
         {NAV_ITEMS.map(({ href, label, Icon }) => {
           const active =
             href === '/'
-              ? pathname === '/'
-              : pathname === href || pathname.startsWith(`${href}/`);
+              ? effectivePath === '/'
+              : effectivePath === href || effectivePath.startsWith(`${href}/`);
           return (
             <Link
               key={href}
               href={href}
+              prefetch={true}
+              onPointerDown={() => {
+                if (pathname !== href) setPendingHref(href);
+              }}
               aria-current={active ? 'page' : undefined}
               className="nb-press flex min-h-[52px] flex-col items-center justify-center gap-0.5 rounded-[10px] text-[var(--ink)]"
             >

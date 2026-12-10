@@ -7,21 +7,18 @@ import { OfflineBanner } from '@/components/layout/OfflineBanner';
 
 const bricolage = Bricolage_Grotesque({
   subsets: ['latin'],
-  weight: ['700', '800'],
   variable: '--font-bricolage',
   display: 'swap',
 });
 
 const geist = Geist({
   subsets: ['latin'],
-  weight: ['400', '500', '600', '700'],
   variable: '--font-geist',
   display: 'swap',
 });
 
 const geistMono = Geist_Mono({
   subsets: ['latin'],
-  weight: ['500', '700'],
   variable: '--font-geist-mono',
   display: 'swap',
 });

@@ -9,6 +9,7 @@ import { Chip } from '@/components/ui/Chip';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { AlbumCard } from '@/components/music/AlbumCard';
 import { PlaylistFormDialog } from '@/components/music/PlaylistFormDialog';
+import { useAuthStore } from '@/stores/auth';
 import { useLibraryStore } from '@/stores/library';
 
 type LibraryTab = 'playlist' | 'artis' | 'album';
@@ -17,10 +18,21 @@ export function LibraryClient() {
   const [tab, setTab] = useState<LibraryTab>('playlist');
   const [createOpen, setCreateOpen] = useState(false);
 
+  const authStatus = useAuthStore((s) => s.status);
+  const requestGuestNudge = useAuthStore((s) => s.requestGuestNudge);
+
   const likedTracks = useLibraryStore((s) => s.likedTracks);
   const playlists = useLibraryStore((s) => s.playlists);
   const recentPlays = useLibraryStore((s) => s.recentPlays);
   const createPlaylist = useLibraryStore((s) => s.createPlaylist);
+
+  const handleOpenCreatePlaylist = () => {
+    if (authStatus !== 'authenticated') {
+      requestGuestNudge();
+      return;
+    }
+    setCreateOpen(true);
+  };
 
   const savedArtists = useMemo(() => {
     const map = new Map<number, { id: number; name: string; picture: string }>();
@@ -102,7 +114,7 @@ export function LibraryClient() {
               title="Belum ada playlist"
               description="Buat playlist pertamamu untuk mengumpulkan lagu sesuai warna dan suasana."
               actionLabel="Buat yang pertama"
-              onAction={() => setCreateOpen(true)}
+              onAction={handleOpenCreatePlaylist}
             />
           ) : (
             <div className="flex flex-col gap-2.5">
@@ -197,7 +209,7 @@ export function LibraryClient() {
           variant="primary"
           shadow="lg"
           aria-label="+ Playlist"
-          onClick={() => setCreateOpen(true)}
+          onClick={handleOpenCreatePlaylist}
           className="pointer-events-auto rounded-full px-5"
         >
           <Plus size={20} weight="bold" aria-hidden="true" />

@@ -99,6 +99,28 @@ export async function mockDeezerRoutes(page: Page) {
       });
     }
 
+    if (pathname.startsWith('search/all')) {
+      const q = (url.searchParams.get('q') || '').toLowerCase();
+      const tracks = MOCK_TRACKS.filter(
+        (t) => t.title.toLowerCase().includes(q) || t.artist.name.toLowerCase().includes(q),
+      );
+      const artists = [MOCK_TRACKS[0].artist, MOCK_TRACKS[2].artist, MOCK_TRACKS[3].artist].filter((a) =>
+        a.name.toLowerCase().includes(q),
+      );
+      const albums = MOCK_TRACKS.map((t) => ({ ...t.album, artist: t.artist })).filter(
+        (a) => a.title.toLowerCase().includes(q) || a.artist.name.toLowerCase().includes(q),
+      );
+      return route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          tracks: { data: tracks },
+          artists: { data: artists },
+          albums: { data: albums },
+        }),
+      });
+    }
+
     if (pathname.startsWith('search/track')) {
       const q = (url.searchParams.get('q') || '').toLowerCase();
       const filtered = MOCK_TRACKS.filter(

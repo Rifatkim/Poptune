@@ -17,11 +17,21 @@ import { CURATED_PIGMENTS } from '@/lib/pigment';
 import { useAuthStore } from '@/stores/auth';
 import { useLibraryStore } from '@/stores/library';
 import { usePlayerStore } from '@/stores/player';
-import { toTrack } from '@/types/music';
+import { toTrack, type ChartData, type Genre } from '@/types/music';
 
 type HomeFilter = 'semua' | 'musik' | 'indonesia';
 
-export function HomeClient() {
+export interface HomeClientProps {
+  initialIndonesia?: ChartData;
+  initialGlobal?: ChartData;
+  initialGenres?: Genre[];
+}
+
+export function HomeClient({
+  initialIndonesia,
+  initialGlobal,
+  initialGenres,
+}: HomeClientProps = {}) {
   const [filter, setFilter] = useState<HomeFilter>('semua');
   const user = useAuthStore((s) => s.user);
   const recentPlays = useLibraryStore((s) => s.recentPlays);
@@ -30,16 +40,19 @@ export function HomeClient() {
   const indonesiaQuery = useQuery({
     queryKey: ['chart', 'indonesia'],
     queryFn: getIndonesiaChart,
+    initialData: initialIndonesia,
   });
 
   const globalQuery = useQuery({
     queryKey: ['chart', 'global'],
     queryFn: getGlobalChart,
+    initialData: initialGlobal,
   });
 
   const genresQuery = useQuery({
     queryKey: ['genres'],
     queryFn: getGenres,
+    initialData: initialGenres,
   });
 
   const greeting = getTimeGreeting(new Date().getHours());
@@ -91,9 +104,9 @@ export function HomeClient() {
         </Chip>
       </div>
 
-      {/* Primary focal CTA on Home (sole --shadow-lg) */}
-      {heroTracks.length > 0 && (
-        <section className="flex items-center justify-between gap-3 rounded-[14px] border-[2.5px] border-[var(--ink)] bg-[var(--card)] p-4 shadow-[var(--shadow-sm)]">
+      {/* Primary focal CTA on Home (sole --shadow-lg) — reserve exact height while loading to prevent CLS */}
+      {heroTracks.length > 0 ? (
+        <section className="flex min-h-[96px] items-center justify-between gap-3 rounded-[14px] border-[2.5px] border-[var(--ink)] bg-[var(--card)] p-4 shadow-[var(--shadow-sm)]">
           <div className="min-w-0">
             <p className="font-[family-name:var(--font-mono)] text-[11px] font-bold uppercase tracking-wider text-[var(--ink-muted)]">
               {filter === 'indonesia' ? 'CHART LOKAL' : 'PILIHAN HARI INI'}
@@ -122,7 +135,9 @@ export function HomeClient() {
             <span>Putar</span>
           </Button>
         </section>
-      )}
+      ) : (indonesiaQuery.isLoading || globalQuery.isLoading) ? (
+        <Skeleton className="h-[96px] w-full shrink-0" />
+      ) : null}
 
       {/* Terakhir diputar horizontal carousel */}
       {recentPlays.length > 0 && (
@@ -210,6 +225,7 @@ export function HomeClient() {
                       imageUrl={album.coverBig || album.cover}
                       href={`/album/${album.id}`}
                       tiltIndex={idx}
+                      priority={idx < 2}
                     />
                   ))}
                 </div>

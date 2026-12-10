@@ -1,17 +1,60 @@
 'use client';
 
-import { useEffect, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
+import dynamic from 'next/dynamic';
 import { usePathname, useRouter } from 'next/navigation';
 import { AudioController } from '@/components/music/AudioController';
 import { BottomNav } from '@/components/music/BottomNav';
 import { MiniPlayer } from '@/components/music/MiniPlayer';
-import { TrackActionSheet } from '@/components/music/TrackActionSheet';
-import { AddToPlaylistSheet } from '@/components/music/AddToPlaylistSheet';
-import { GuestNudgeSheet } from '@/components/auth/GuestNudgeSheet';
 import { ToastViewport } from '@/components/ui/ToastViewport';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { useAuthStore } from '@/stores/auth';
 import { useLibraryStore } from '@/stores/library';
+import { useUISheetsStore } from '@/stores/ui-sheets';
+
+const TrackActionSheet = dynamic(
+  () => import('@/components/music/TrackActionSheet').then((m) => m.TrackActionSheet),
+  { ssr: false },
+);
+const AddToPlaylistSheet = dynamic(
+  () => import('@/components/music/AddToPlaylistSheet').then((m) => m.AddToPlaylistSheet),
+  { ssr: false },
+);
+const GuestNudgeSheet = dynamic(
+  () => import('@/components/auth/GuestNudgeSheet').then((m) => m.GuestNudgeSheet),
+  { ssr: false },
+);
+
+function GlobalSheets() {
+  const [ready, setReady] = useState(false);
+  const needsImmediate = useUISheetsStore(
+    (s) => s.actionTrack !== null || s.addToPlaylistTrack !== null,
+  );
+  const guestNudgeOpen = useAuthStore((s) => s.guestNudgeOpen);
+
+  useEffect(() => {
+    const win = window as Window & {
+      requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
+      cancelIdleCallback?: (id: number) => void;
+    };
+    if (typeof win.requestIdleCallback === 'function') {
+      const id = win.requestIdleCallback(() => setReady(true), { timeout: 600 });
+      return () => win.cancelIdleCallback?.(id);
+    }
+    const timer = window.setTimeout(() => setReady(true), 120);
+    return () => window.clearTimeout(timer);
+  }, []);
+
+  if (!ready && !needsImmediate && !guestNudgeOpen) return null;
+
+  return (
+    <>
+      <TrackActionSheet />
+      <AddToPlaylistSheet />
+      <GuestNudgeSheet />
+    </>
+  );
+}
 
 export default function AppShellLayout({ children }: { children: ReactNode }) {
   const router = useRouter();
@@ -19,6 +62,7 @@ export default function AppShellLayout({ children }: { children: ReactNode }) {
 
   const authStatus = useAuthStore((s) => s.status);
   const user = useAuthStore((s) => s.user);
+  const needsOnboarding = useAuthStore((s) => s.needsOnboarding);
   const hydrateAuth = useAuthStore((s) => s.hydrate);
 
   const loadLibrary = useLibraryStore((s) => s.load);
@@ -40,16 +84,18 @@ export default function AppShellLayout({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (authStatus === 'unauthenticated') {
       router.replace('/welcome');
+    } else if (authStatus === 'authenticated' && needsOnboarding) {
+      router.replace('/onboarding');
     } else if (authStatus === 'guest') {
       void loadLibrary('guest');
     } else if (authStatus === 'authenticated' && user) {
       void loadLibrary('authenticated', user.id);
     }
-  }, [authStatus, user, router, loadLibrary]);
+  }, [authStatus, needsOnboarding, user, router, loadLibrary]);
 
   const isNowPlaying = pathname === '/now-playing';
 
-  if (authStatus === 'loading' || authStatus === 'unauthenticated') {
+  if (authStatus === 'unauthenticated') {
     return (
       <div className="flex flex-1 flex-col gap-4 px-5 pt-10">
         <Skeleton className="h-10 w-48" />
@@ -74,16 +120,12 @@ export default function AppShellLayout({ children }: { children: ReactNode }) {
         {children}
       </div>
 
-      {!isNowPlaying && (
-        <>
-          <MiniPlayer />
-          <BottomNav />
-        </>
-      )}
+      <div className={isNowPlaying ? 'hidden' : 'contents'}>
+        <MiniPlayer />
+        <BottomNav />
+      </div>
 
-      <TrackActionSheet />
-      <AddToPlaylistSheet />
-      <GuestNudgeSheet />
+      <GlobalSheets />
     </div>
   );
 }

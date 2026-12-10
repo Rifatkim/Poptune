@@ -3,7 +3,7 @@
 import { Suspense, useState, type FormEvent } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { ArrowLeft, Info } from '@phosphor-icons/react';
+import { ArrowLeft, GoogleLogo, Info } from '@phosphor-icons/react';
 import { Button } from '@/components/ui/Button';
 import { Card } from '@/components/ui/Card';
 import { Chip } from '@/components/ui/Chip';
@@ -28,10 +28,22 @@ function LoginFormInner() {
     callbackError ? 'Autentikasi gagal atau dibatalkan. Silakan coba lagi.' : '',
   );
   const [submitting, setSubmitting] = useState(false);
+  const [googleBusy, setGoogleBusy] = useState(false);
 
   const signInWithEmail = useAuthStore((s) => s.signInWithEmail);
   const signUpWithEmail = useAuthStore((s) => s.signUpWithEmail);
+  const signInWithGoogle = useAuthStore((s) => s.signInWithGoogle);
   const enterGuestMode = useAuthStore((s) => s.enterGuestMode);
+
+  const handleGoogle = async () => {
+    setFormError('');
+    setGoogleBusy(true);
+    const result = await signInWithGoogle();
+    setGoogleBusy(false);
+    if (result.error) {
+      setFormError(result.error);
+    }
+  };
 
   const supabaseReady = isSupabaseConfigured();
 
@@ -122,7 +134,7 @@ function LoginFormInner() {
             type="text"
             autoComplete="name"
             enterKeyHint="next"
-            placeholder="Contoh: Rifa"
+            placeholder="Contoh: Rifat"
             value={displayName}
             onChange={(e) => setDisplayName(e.target.value)}
           />
@@ -166,7 +178,7 @@ function LoginFormInner() {
           variant="primary"
           size="lg"
           shadow="lg"
-          disabled={submitting}
+          disabled={submitting || googleBusy}
           className="mt-2 w-full"
         >
           {submitting
@@ -176,6 +188,27 @@ function LoginFormInner() {
               : 'Daftar sekarang'}
         </Button>
       </form>
+
+      <div className="my-5 flex items-center gap-3">
+        <div className="h-[2px] flex-1 bg-[var(--ink)]/20" />
+        <span className="text-[12px] font-bold uppercase tracking-wider text-[var(--ink-muted)]">
+          atau
+        </span>
+        <div className="h-[2px] flex-1 bg-[var(--ink)]/20" />
+      </div>
+
+      <Button
+        type="button"
+        variant="secondary"
+        size="lg"
+        shadow="sm"
+        disabled={submitting || googleBusy}
+        onClick={() => void handleGoogle()}
+        className="w-full"
+      >
+        <GoogleLogo size={20} weight="bold" aria-hidden="true" />
+        <span>{googleBusy ? 'Menghubungkan...' : 'Lanjut dengan Google'}</span>
+      </Button>
     </main>
   );
 }

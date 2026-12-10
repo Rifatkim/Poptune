@@ -3,6 +3,7 @@
 import { useRouter } from 'next/navigation';
 import { Disc, Heart, ListPlus, ShareNetwork, User } from '@phosphor-icons/react';
 import { Sheet } from '@/components/ui/Sheet';
+import { useAuthStore } from '@/stores/auth';
 import { useLibraryStore } from '@/stores/library';
 import { useToastStore } from '@/stores/toast';
 import { useUISheetsStore } from '@/stores/ui-sheets';
@@ -13,6 +14,8 @@ export function TrackActionSheet() {
   const closeTrackActions = useUISheetsStore((s) => s.closeTrackActions);
   const openAddToPlaylist = useUISheetsStore((s) => s.openAddToPlaylist);
 
+  const authStatus = useAuthStore((s) => s.status);
+  const requestGuestNudge = useAuthStore((s) => s.requestGuestNudge);
   const likedTracks = useLibraryStore((s) => s.likedTracks);
   const toggleLike = useLibraryStore((s) => s.toggleLike);
   const showToast = useToastStore((s) => s.show);
@@ -41,7 +44,14 @@ export function TrackActionSheet() {
     {
       label: 'Tambah ke playlist',
       icon: <ListPlus size={22} weight="bold" aria-hidden="true" />,
-      onClick: () => openAddToPlaylist(track),
+      onClick: () => {
+        if (authStatus !== 'authenticated') {
+          closeTrackActions();
+          requestGuestNudge();
+          return;
+        }
+        openAddToPlaylist(track);
+      },
     },
     {
       label: isLiked ? 'Hapus dari disukai' : 'Suka',

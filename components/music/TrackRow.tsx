@@ -1,5 +1,6 @@
 'use client';
 
+import { memo } from 'react';
 import Image from 'next/image';
 import { DotsThree, Heart, Trash } from '@phosphor-icons/react';
 import { Equalizer } from '@/components/music/Equalizer';
@@ -17,25 +18,25 @@ export interface TrackRowProps {
   onRemoveFromPlaylist?: () => void;
 }
 
-export function TrackRow({
+export const TrackRow = memo(function TrackRow({
   track,
   queue,
   sourceLabel = 'Poptune',
   showLikeButton = false,
   onRemoveFromPlaylist,
 }: TrackRowProps) {
-  const currentTrack = usePlayerStore((s) => s.currentTrack);
-  const status = usePlayerStore((s) => s.status);
+  const isActive = usePlayerStore((s) => s.currentTrack?.id === track.id);
+  const isPlaying = usePlayerStore(
+    (s) => s.currentTrack?.id === track.id && s.status === 'playing',
+  );
   const playTrack = usePlayerStore((s) => s.playTrack);
   const togglePlay = usePlayerStore((s) => s.togglePlay);
 
-  const likedTracks = useLibraryStore((s) => s.likedTracks);
+  const isLiked = useLibraryStore((s) =>
+    showLikeButton ? s.likedTracks.some((t) => t.id === track.id) : false,
+  );
   const toggleLike = useLibraryStore((s) => s.toggleLike);
   const openTrackActions = useUISheetsStore((s) => s.openTrackActions);
-
-  const isActive = currentTrack?.id === track.id;
-  const isPlaying = isActive && status === 'playing';
-  const isLiked = likedTracks.some((t) => t.id === track.id);
 
   const handlePlay = () => {
     if (isActive) {
@@ -134,4 +135,4 @@ export function TrackRow({
       </button>
     </div>
   );
-}
+});
