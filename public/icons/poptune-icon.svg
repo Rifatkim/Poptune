@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
+  <title>Poptune</title>
+  <rect width="256" height="256" rx="56" fill="#121212"/>
+  <rect x="12" y="12" width="232" height="232" rx="44" fill="#FFD23F"/>
+  <g fill="#FF5C8A" transform="translate(12 12)">
+    <rect x="60" y="46" width="36" height="154" rx="7"/>
+    <circle cx="130" cy="104" r="58"/>
+  </g>
+  <g fill="#121212">
+    <rect x="60" y="46" width="36" height="154" rx="7"/>
+    <circle cx="130" cy="104" r="58"/>
+  </g>
+  <circle cx="130" cy="104" r="20" fill="#FFD23F"/>
+  <circle cx="130" cy="104" r="6" fill="#121212"/>
+</svg>
