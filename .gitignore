@@ -10,4 +10,5 @@ playwright-report/
 test-results/
 *.tsbuildinfo
 next-env.d.ts
+supabase/migrations/0002_follow_artists_and_avatars.sql
 
