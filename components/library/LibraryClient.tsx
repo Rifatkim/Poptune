@@ -151,6 +151,20 @@ export function LibraryClient() {
               ))}
             </div>
           )}
+
+          {/* Sole --shadow-lg focal CTA placed directly below the bottom-most playlist */}
+          <div className="mt-1 flex justify-center">
+            <Button
+              variant="primary"
+              shadow="lg"
+              aria-label="+ Playlist"
+              onClick={handleOpenCreatePlaylist}
+              className="rounded-full px-6"
+            >
+              <Plus size={20} weight="bold" aria-hidden="true" />
+              <span>Playlist</span>
+            </Button>
+          </div>
         </section>
       )}
 
@@ -190,6 +204,20 @@ export function LibraryClient() {
               ))}
             </div>
           )}
+
+          {/* Sole --shadow-lg focal CTA placed directly below the bottom-most playlist */}
+          <div className="mt-1 flex justify-center">
+            <Button
+              variant="primary"
+              shadow="lg"
+              aria-label="+ Playlist"
+              onClick={handleOpenCreatePlaylist}
+              className="rounded-full px-6"
+            >
+              <Plus size={20} weight="bold" aria-hidden="true" />
+              <span>Playlist</span>
+            </Button>
+          </div>
         </section>
       )}
 
@@ -214,22 +242,22 @@ export function LibraryClient() {
               ))}
             </div>
           )}
+
+          {/* Sole --shadow-lg focal CTA placed directly below the bottom-most playlist */}
+          <div className="mt-1 flex justify-center">
+            <Button
+              variant="primary"
+              shadow="lg"
+              aria-label="+ Playlist"
+              onClick={handleOpenCreatePlaylist}
+              className="rounded-full px-6"
+            >
+              <Plus size={20} weight="bold" aria-hidden="true" />
+              <span>Playlist</span>
+            </Button>
+          </div>
         </section>
       )}
-
-      {/* Sole --shadow-lg focal CTA on Library */}
-      <div className="sticky bottom-[82px] mt-auto flex justify-end pointer-events-none">
-        <Button
-          variant="primary"
-          shadow="lg"
-          aria-label="+ Playlist"
-          onClick={handleOpenCreatePlaylist}
-          className="pointer-events-auto rounded-full px-5"
-        >
-          <Plus size={20} weight="bold" aria-hidden="true" />
-          <span>Playlist</span>
-        </Button>
-      </div>
 
       <PlaylistFormDialog
         open={createOpen}
