@@ -22,6 +22,7 @@ export function LibraryClient() {
   const requestGuestNudge = useAuthStore((s) => s.requestGuestNudge);
 
   const likedTracks = useLibraryStore((s) => s.likedTracks);
+  const followedArtists = useLibraryStore((s) => s.followedArtists);
   const playlists = useLibraryStore((s) => s.playlists);
   const recentPlays = useLibraryStore((s) => s.recentPlays);
   const createPlaylist = useLibraryStore((s) => s.createPlaylist);
@@ -35,14 +36,22 @@ export function LibraryClient() {
   };
 
   const savedArtists = useMemo(() => {
-    const map = new Map<number, { id: number; name: string; picture: string }>();
+    const map = new Map<number, { id: number; name: string; picture: string; followed: boolean }>();
+    for (const a of followedArtists) {
+      map.set(a.id, { id: a.id, name: a.name, picture: a.picture, followed: true });
+    }
     for (const t of [...likedTracks, ...recentPlays]) {
       if (t.artistId && !map.has(t.artistId)) {
-        map.set(t.artistId, { id: t.artistId, name: t.artistName, picture: t.artistPicture });
+        map.set(t.artistId, {
+          id: t.artistId,
+          name: t.artistName,
+          picture: t.artistPicture,
+          followed: false,
+        });
       }
     }
     return Array.from(map.values());
-  }, [likedTracks, recentPlays]);
+  }, [followedArtists, likedTracks, recentPlays]);
 
   const savedAlbums = useMemo(() => {
     const map = new Map<
@@ -172,6 +181,11 @@ export function LibraryClient() {
                   <p className="w-full truncate font-[family-name:var(--font-display)] text-[15px] font-bold">
                     {artist.name}
                   </p>
+                  {artist.followed && (
+                    <span className="rounded-full border-[1.5px] border-[var(--ink)] bg-[var(--now)] px-2.5 py-0.5 text-[11px] font-extrabold text-[#121212]">
+                      Mengikuti
+                    </span>
+                  )}
                 </Link>
               ))}
             </div>
@@ -204,7 +218,7 @@ export function LibraryClient() {
       )}
 
       {/* Sole --shadow-lg focal CTA on Library */}
-      <div className="sticky bottom-4 mt-auto flex justify-end pointer-events-none">
+      <div className="sticky bottom-[82px] mt-auto flex justify-end pointer-events-none">
         <Button
           variant="primary"
           shadow="lg"

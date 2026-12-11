@@ -27,6 +27,7 @@ interface AuthState {
   signUpWithEmail: (email: string, password: string, displayName: string) => Promise<{ error?: string }>;
   signInWithGoogle: () => Promise<{ error?: string }>;
   completeOnboarding: (displayName: string) => Promise<{ error?: string }>;
+  updateAvatar: (file: File) => Promise<{ error?: string }>;
   signOut: () => Promise<void>;
   requestGuestNudge: () => void;
   dismissGuestNudge: () => void;
@@ -227,6 +228,61 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     return {};
   },
 
+  updateAvatar: async (file) => {
+    if (!file.type.startsWith('image/')) {
+      return { error: 'Pilih file gambar (JPG, PNG, atau WebP).' };
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      return { error: 'Ukuran gambar maksimal 5 MB.' };
+    }
+
+    const client = createSupabaseBrowserClient();
+    const currentUser = get().user;
+    if (!client || !currentUser) {
+      return { error: 'Silakan masuk terlebih dahulu untuk mengubah foto profil.' };
+    }
+
+    let uploadBlob: Blob = file;
+    let ext = 'webp';
+    try {
+      const compressed = await compressAvatarImage(file);
+      if (compressed) {
+        uploadBlob = compressed;
+        ext = compressed.type === 'image/jpeg' ? 'jpg' : 'webp';
+      }
+    } catch {
+      // Fallback to original file if canvas compression is unavailable
+    }
+
+    const path = `${currentUser.id}/avatar.${ext}`;
+    const { error: uploadError } = await client.storage.from('avatars').upload(path, uploadBlob, {
+      upsert: true,
+      contentType: uploadBlob.type || 'image/webp',
+    });
+    if (uploadError) {
+      return { error: 'Gagal mengunggah foto profil. Pastikan bucket avatars sudah aktif.' };
+    }
+
+    const { data: urlData } = client.storage.from('avatars').getPublicUrl(path);
+    const avatarUrl = `${urlData.publicUrl}?v=${Date.now()}`;
+
+    const { error: authError } = await client.auth.updateUser({
+      data: { avatar_url: avatarUrl },
+    });
+    if (authError) {
+      return { error: 'Gagal menyimpan foto profil ke akun.' };
+    }
+
+    await client
+      .from('profiles')
+      .update({ avatar_url: avatarUrl })
+      .eq('id', currentUser.id)
+      .then(() => {}, () => {});
+
+    set({ user: { ...currentUser, avatarUrl } });
+    return {};
+  },
+
   signOut: async () => {
     const client = createSupabaseBrowserClient();
     if (client) {
@@ -262,3 +318,40 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       hasShownGuestNudge: false,
     }),
 }));
+
+async function compressAvatarImage(file: File): Promise<Blob | null> {
+  if (typeof document === 'undefined' || typeof URL === 'undefined') return null;
+
+  const objectUrl = URL.createObjectURL(file);
+  try {
+    const img = await new Promise<HTMLImageElement>((resolve, reject) => {
+      const el = new window.Image();
+      el.onload = () => resolve(el);
+      el.onerror = () => reject(new Error('invalid image'));
+      el.src = objectUrl;
+    });
+
+    const size = 256;
+    const canvas = document.createElement('canvas');
+    canvas.width = size;
+    canvas.height = size;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return null;
+
+    const minSide = Math.min(img.width, img.height);
+    const sx = (img.width - minSide) / 2;
+    const sy = (img.height - minSide) / 2;
+    ctx.drawImage(img, sx, sy, minSide, minSide, 0, 0, size, size);
+
+    const webpBlob = await new Promise<Blob | null>((resolve) =>
+      canvas.toBlob(resolve, 'image/webp', 0.84),
+    );
+    if (webpBlob) return webpBlob;
+
+    return await new Promise<Blob | null>((resolve) =>
+      canvas.toBlob(resolve, 'image/jpeg', 0.85),
+    );
+  } finally {
+    URL.revokeObjectURL(objectUrl);
+  }
+}

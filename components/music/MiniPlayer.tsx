@@ -63,7 +63,7 @@ export function MiniPlayer() {
         if (delta < -48) next();
         else if (delta > 48) prev();
       }}
-      className="relative z-30 w-full shrink-0 touch-pan-y border-t-[2.5px] border-[var(--ink)] text-[var(--ink)]"
+      className="pointer-events-auto relative z-30 w-full shrink-0 touch-pan-y overflow-hidden rounded-[20px] border-[2.5px] border-[var(--ink)] text-[var(--ink)] shadow-[var(--shadow-md)]"
     >
       <MiniPlayerProgressBar />
 

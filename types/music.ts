@@ -5,6 +5,12 @@ export interface Artist {
   nbFan?: number;
 }
 
+export interface ArtistSnapshot {
+  id: number;
+  name: string;
+  picture: string;
+}
+
 export interface Album {
   id: number;
   title: string;
@@ -62,6 +68,14 @@ export interface Playlist {
   tracks: TrackSnapshot[];
   createdAt: string;
   updatedAt: string;
+}
+
+export function toArtistSnapshot(artist: Pick<Artist, 'id' | 'name' | 'picture'>): ArtistSnapshot {
+  return {
+    id: artist.id,
+    name: artist.name,
+    picture: artist.picture,
+  };
 }
 
 export function toTrackSnapshot(track: Track): TrackSnapshot {

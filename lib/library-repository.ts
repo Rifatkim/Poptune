@@ -1,8 +1,9 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
-import type { Playlist, TrackSnapshot } from '@/types/music';
+import type { ArtistSnapshot, Playlist, TrackSnapshot } from '@/types/music';
 
 export interface LibraryData {
   likedTracks: TrackSnapshot[];
+  followedArtists: ArtistSnapshot[];
   playlists: Playlist[];
   recentPlays: TrackSnapshot[];
 }
@@ -11,6 +12,8 @@ export interface LibraryRepository {
   loadAll(): Promise<LibraryData>;
   addLike(snapshot: TrackSnapshot): Promise<void>;
   removeLike(trackId: number): Promise<void>;
+  followArtist(snapshot: ArtistSnapshot): Promise<void>;
+  unfollowArtist(artistId: number): Promise<void>;
   createPlaylist(name: string, pigment: string): Promise<Playlist>;
   renamePlaylist(id: string, name: string, pigment?: string): Promise<void>;
   addTrackToPlaylist(playlistId: string, snapshot: TrackSnapshot, position: number): Promise<void>;
@@ -20,6 +23,7 @@ export interface LibraryRepository {
 }
 
 const LIKES_KEY = 'poptune_guest_likes';
+const ARTISTS_KEY = 'poptune_guest_artists';
 const PLAYLISTS_KEY = 'poptune_guest_playlists';
 const RECENT_KEY = 'poptune_guest_recent';
 
@@ -46,6 +50,7 @@ export class GuestLibraryRepository implements LibraryRepository {
   async loadAll(): Promise<LibraryData> {
     return {
       likedTracks: readJson<TrackSnapshot[]>(LIKES_KEY, []),
+      followedArtists: readJson<ArtistSnapshot[]>(ARTISTS_KEY, []),
       playlists: readJson<Playlist[]>(PLAYLISTS_KEY, []),
       recentPlays: readJson<TrackSnapshot[]>(RECENT_KEY, []),
     };
@@ -60,6 +65,17 @@ export class GuestLibraryRepository implements LibraryRepository {
   async removeLike(trackId: number): Promise<void> {
     const likes = readJson<TrackSnapshot[]>(LIKES_KEY, []);
     writeJson(LIKES_KEY, likes.filter((t) => t.id !== trackId));
+  }
+
+  async followArtist(snapshot: ArtistSnapshot): Promise<void> {
+    const artists = readJson<ArtistSnapshot[]>(ARTISTS_KEY, []);
+    const next = [snapshot, ...artists.filter((a) => a.id !== snapshot.id)];
+    writeJson(ARTISTS_KEY, next);
+  }
+
+  async unfollowArtist(artistId: number): Promise<void> {
+    const artists = readJson<ArtistSnapshot[]>(ARTISTS_KEY, []);
+    writeJson(ARTISTS_KEY, artists.filter((a) => a.id !== artistId));
   }
 
   async createPlaylist(name: string, pigment: string): Promise<Playlist> {
@@ -131,12 +147,17 @@ export class SupabaseLibraryRepository implements LibraryRepository {
   ) {}
 
   async loadAll(): Promise<LibraryData> {
-    const [likesRes, playlistsRes, recentRes] = await Promise.all([
+    const [likesRes, artistsRes, playlistsRes, recentRes] = await Promise.all([
       this.client
         .from('liked_tracks')
         .select('track_snapshot')
         .eq('user_id', this.userId)
         .order('liked_at', { ascending: false }),
+      this.client
+        .from('followed_artists')
+        .select('artist_snapshot')
+        .eq('user_id', this.userId)
+        .order('followed_at', { ascending: false }),
       this.client
         .from('playlists')
         .select('id, name, pigment, created_at, updated_at, playlist_tracks(position, track_snapshot)')
@@ -153,8 +174,10 @@ export class SupabaseLibraryRepository implements LibraryRepository {
     if (likesRes.error) throw likesRes.error;
     if (playlistsRes.error) throw playlistsRes.error;
     if (recentRes.error) throw recentRes.error;
+    if (artistsRes.error && artistsRes.error.code !== '42P01') throw artistsRes.error;
 
     const likedTracks = (likesRes.data ?? []).map((r) => r.track_snapshot as TrackSnapshot);
+    const followedArtists = (artistsRes.data ?? []).map((r) => r.artist_snapshot as ArtistSnapshot);
 
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const playlists: Playlist[] = (playlistsRes.data ?? []).map((row: any) => {
@@ -184,7 +207,7 @@ export class SupabaseLibraryRepository implements LibraryRepository {
       if (recentPlays.length >= 15) break;
     }
 
-    return { likedTracks, playlists, recentPlays };
+    return { likedTracks, followedArtists, playlists, recentPlays };
   }
 
   async addLike(snapshot: TrackSnapshot): Promise<void> {
@@ -205,6 +228,27 @@ export class SupabaseLibraryRepository implements LibraryRepository {
       .delete()
       .eq('user_id', this.userId)
       .eq('deezer_track_id', trackId);
+    if (error) throw error;
+  }
+
+  async followArtist(snapshot: ArtistSnapshot): Promise<void> {
+    const { error } = await this.client.from('followed_artists').upsert(
+      {
+        user_id: this.userId,
+        deezer_artist_id: snapshot.id,
+        artist_snapshot: snapshot,
+      },
+      { onConflict: 'user_id,deezer_artist_id', ignoreDuplicates: true },
+    );
+    if (error) throw error;
+  }
+
+  async unfollowArtist(artistId: number): Promise<void> {
+    const { error } = await this.client
+      .from('followed_artists')
+      .delete()
+      .eq('user_id', this.userId)
+      .eq('deezer_artist_id', artistId);
     if (error) throw error;
   }
 

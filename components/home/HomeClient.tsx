@@ -85,9 +85,18 @@ export function HomeClient({
         <Link
           href="/profile"
           aria-label="Buka profil"
-          className="nb-press flex h-[44px] w-[44px] shrink-0 items-center justify-center rounded-full border-[2.5px] border-[var(--ink)] bg-[var(--now)] text-[#121212] shadow-[var(--shadow-sm)]"
+          className="nb-press flex h-[44px] w-[44px] shrink-0 items-center justify-center overflow-hidden rounded-full border-[2.5px] border-[var(--ink)] bg-[var(--now)] text-[#121212] shadow-[var(--shadow-sm)]"
         >
-          <User size={20} weight="bold" aria-hidden="true" />
+          {user?.avatarUrl ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              src={user.avatarUrl}
+              alt={`Foto profil ${user.displayName}`}
+              className="h-full w-full object-cover"
+            />
+          ) : (
+            <User size={20} weight="bold" aria-hidden="true" />
+          )}
         </Link>
       </header>
 
@@ -148,7 +157,7 @@ export function HomeClient({
           >
             Terakhir diputar
           </h2>
-          <div className="no-scrollbar -mx-[20px] flex shrink-0 snap-x snap-mandatory gap-3 overflow-x-auto px-[20px] pb-2">
+          <div className="no-scrollbar -mx-[20px] flex shrink-0 snap-x snap-proximity scroll-px-[20px] gap-3 overflow-x-auto px-[20px] pb-2">
             {recentPlays.slice(0, 8).map((snap) => {
               const queue = recentPlays.map(toTrack);
               return (

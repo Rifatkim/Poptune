@@ -153,12 +153,22 @@ a,
   animation: poptune-marquee 10s linear infinite alternate;
 }
 
+@keyframes poptune-skeleton-pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.42; }
+}
+
+.animate-skeleton {
+  animation: poptune-skeleton-pulse 1.4s ease-in-out infinite;
+}
+
 /* Honor OS and in-app reduced motion */
 @media (prefers-reduced-motion: reduce) {
   .animate-eq-1,
   .animate-eq-2,
   .animate-eq-3,
-  .animate-marquee {
+  .animate-marquee,
+  .animate-skeleton {
     animation: none !important;
   }
   .nb-press {
@@ -172,7 +182,8 @@ a,
 [data-reduced-motion="true"] .animate-eq-1,
 [data-reduced-motion="true"] .animate-eq-2,
 [data-reduced-motion="true"] .animate-eq-3,
-[data-reduced-motion="true"] .animate-marquee {
+[data-reduced-motion="true"] .animate-marquee,
+[data-reduced-motion="true"] .animate-skeleton {
   animation: none !important;
 }
 

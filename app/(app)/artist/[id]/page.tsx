@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import Image from 'next/image';
 import { useParams, useRouter } from 'next/navigation';
 import { useQuery } from '@tanstack/react-query';
-import { ArrowLeft, Play } from '@phosphor-icons/react';
+import { ArrowLeft, Check, Play, UserPlus } from '@phosphor-icons/react';
 import { Button } from '@/components/ui/Button';
 import { ErrorCard } from '@/components/ui/ErrorCard';
 import { Skeleton } from '@/components/ui/Skeleton';
@@ -12,8 +12,10 @@ import { AlbumCard } from '@/components/music/AlbumCard';
 import { TrackRow } from '@/components/music/TrackRow';
 import { getArtist, getArtistAlbums, getArtistTopTracks } from '@/lib/deezer';
 import { extractPigment, getFallbackPigment } from '@/lib/pigment';
+import { useLibraryStore } from '@/stores/library';
 import { usePlayerStore } from '@/stores/player';
 import { usePreferencesStore } from '@/stores/preferences';
+import { cn } from '@/lib/cn';
 
 export default function ArtistDetailPage() {
   const params = useParams<{ id: string }>();
@@ -22,6 +24,8 @@ export default function ArtistDetailPage() {
 
   const playTrack = usePlayerStore((s) => s.playTrack);
   const theme = usePreferencesStore((s) => s.theme);
+  const isFollowing = useLibraryStore((s) => s.followedArtists.some((a) => a.id === artistId));
+  const toggleFollowArtist = useLibraryStore((s) => s.toggleFollowArtist);
   const [pigment, setPigment] = useState(() => getFallbackPigment(String(artistId)));
 
   const artistQuery = useQuery({
@@ -133,6 +137,26 @@ export default function ArtistDetailPage() {
               <Play size={28} weight="fill" className="translate-x-[2px]" aria-hidden="true" />
             </Button>
           )}
+        </div>
+        <div className="flex items-center gap-3">
+          <button
+            type="button"
+            onClick={() => void toggleFollowArtist(artist)}
+            aria-pressed={isFollowing}
+            className={cn(
+              'nb-press inline-flex min-h-[44px] items-center gap-2 rounded-full border-[2.5px] border-[var(--ink)] px-4 py-2 text-[14px] font-bold shadow-[var(--shadow-sm)] cursor-pointer',
+              isFollowing
+                ? 'bg-[var(--now)] text-[#121212]'
+                : 'bg-[var(--card)] text-[var(--ink)]',
+            )}
+          >
+            {isFollowing ? (
+              <Check size={17} weight="bold" aria-hidden="true" />
+            ) : (
+              <UserPlus size={17} weight="bold" aria-hidden="true" />
+            )}
+            <span>{isFollowing ? 'Mengikuti' : 'Ikuti'}</span>
+          </button>
         </div>
       </header>
 

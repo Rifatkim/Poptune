@@ -101,6 +101,31 @@ describe('Library, Playlist Detail, and Profile screens', () => {
     fireEvent.click(motionToggle);
     expect(usePreferencesStore.getState().reducedMotion).toBe(true);
     expect(screen.queryByText(/Poptune — Turn it up\. Make it pop\./i)).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: /Ubah foto profil/i }));
+    expect(useAuthStore.getState().guestNudgeOpen).toBe(true);
+  });
+
+  it('shows 3 newest followed artists preview on Profile and opens floating modal for all', () => {
+    useLibraryStore.setState({
+      followedArtists: [
+        { id: 1, name: 'Hindia', picture: '/cover.jpg' },
+        { id: 2, name: 'Tulus', picture: '/cover.jpg' },
+        { id: 3, name: 'Mahalini', picture: '/cover.jpg' },
+        { id: 4, name: 'NIKI', picture: '/cover.jpg' },
+      ],
+    });
+
+    render(<ProfilePage />);
+
+    expect(screen.getByText('Hindia')).toBeInTheDocument();
+    expect(screen.getByText('Tulus')).toBeInTheDocument();
+    expect(screen.getByText('Mahalini')).toBeInTheDocument();
+    expect(screen.queryByText('NIKI')).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: /Lihat selengkapnya/i }));
+    expect(screen.getByText('Artis yang diikuti')).toBeInTheDocument();
+    expect(screen.getByText('NIKI')).toBeInTheDocument();
   });
 
   it('shows loading skeletons instead of false empty/not-found states while library is hydrating (Review Important #5)', () => {

@@ -10,6 +10,7 @@ import { ToastViewport } from '@/components/ui/ToastViewport';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { useAuthStore } from '@/stores/auth';
 import { useLibraryStore } from '@/stores/library';
+import { usePlayerStore } from '@/stores/player';
 import { useUISheetsStore } from '@/stores/ui-sheets';
 
 const TrackActionSheet = dynamic(
@@ -94,6 +95,7 @@ export default function AppShellLayout({ children }: { children: ReactNode }) {
   }, [authStatus, needsOnboarding, user, router, loadLibrary]);
 
   const isNowPlaying = pathname === '/now-playing';
+  const hasCurrentTrack = usePlayerStore((s) => s.currentTrack !== null);
 
   if (authStatus === 'unauthenticated') {
     return (
@@ -116,11 +118,25 @@ export default function AppShellLayout({ children }: { children: ReactNode }) {
       <ToastViewport />
       <AudioController onTrackStarted={recordRecentPlay} />
 
-      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
+      <div
+        className={
+          isNowPlaying
+            ? 'min-h-0 flex-1 overflow-y-auto overscroll-contain'
+            : hasCurrentTrack
+              ? 'min-h-0 flex-1 overflow-y-auto overscroll-contain pb-[156px]'
+              : 'min-h-0 flex-1 overflow-y-auto overscroll-contain pb-[92px]'
+        }
+      >
         {children}
       </div>
 
-      <div className={isNowPlaying ? 'hidden' : 'contents'}>
+      <div
+        className={
+          isNowPlaying
+            ? 'hidden'
+            : 'pointer-events-none absolute inset-x-0 bottom-0 z-30 flex flex-col gap-2 px-3 pb-[calc(10px+env(safe-area-inset-bottom,0px))]'
+        }
+      >
         <MiniPlayer />
         <BottomNav />
       </div>

@@ -9,7 +9,15 @@ import {
 import { createSupabaseBrowserClient } from '@/lib/supabase/client';
 import { useAuthStore } from '@/stores/auth';
 import { useToastStore } from '@/stores/toast';
-import { toTrackSnapshot, type Playlist, type Track, type TrackSnapshot } from '@/types/music';
+import {
+  toArtistSnapshot,
+  toTrackSnapshot,
+  type Artist,
+  type ArtistSnapshot,
+  type Playlist,
+  type Track,
+  type TrackSnapshot,
+} from '@/types/music';
 
 interface PendingDelete {
   playlist: Playlist;
@@ -22,6 +30,7 @@ let activeRepo: LibraryRepository = new GuestLibraryRepository();
 
 interface LibraryState {
   likedTracks: TrackSnapshot[];
+  followedArtists: ArtistSnapshot[];
   playlists: Playlist[];
   recentPlays: TrackSnapshot[];
   hydrated: boolean;
@@ -29,6 +38,8 @@ interface LibraryState {
   load: (mode: 'guest' | 'authenticated', userId?: string) => Promise<void>;
   isLiked: (trackId: number) => boolean;
   toggleLike: (track: Track) => Promise<void>;
+  isFollowingArtist: (artistId: number) => boolean;
+  toggleFollowArtist: (artist: Pick<Artist, 'id' | 'name' | 'picture'>) => Promise<void>;
   createPlaylist: (name: string, pigment: string) => Promise<Playlist | { error: string }>;
   renamePlaylist: (id: string, name: string, pigment?: string) => Promise<{ error?: string }>;
   addTrackToPlaylist: (
@@ -45,6 +56,7 @@ interface LibraryState {
 
 export const useLibraryStore = create<LibraryState>((set, get) => ({
   likedTracks: [],
+  followedArtists: [],
   playlists: [],
   recentPlays: [],
   hydrated: false,
@@ -67,6 +79,7 @@ export const useLibraryStore = create<LibraryState>((set, get) => ({
       const data = await activeRepo.loadAll();
       set({
         likedTracks: data.likedTracks,
+        followedArtists: data.followedArtists,
         playlists: data.playlists.filter((p) => !pendingDeletes.has(p.id)),
         recentPlays: data.recentPlays,
         hydrated: true,
@@ -77,6 +90,39 @@ export const useLibraryStore = create<LibraryState>((set, get) => ({
   },
 
   isLiked: (trackId) => get().likedTracks.some((t) => t.id === trackId),
+
+  isFollowingArtist: (artistId) => get().followedArtists.some((a) => a.id === artistId),
+
+  toggleFollowArtist: async (artist) => {
+    if (useAuthStore.getState().status !== 'authenticated') {
+      useAuthStore.getState().requestGuestNudge();
+      return;
+    }
+
+    const prev = get().followedArtists;
+    const already = prev.some((a) => a.id === artist.id);
+    const snapshot = toArtistSnapshot(artist);
+
+    if (already) {
+      set({ followedArtists: prev.filter((a) => a.id !== artist.id) });
+    } else {
+      set({ followedArtists: [snapshot, ...prev] });
+    }
+
+    try {
+      if (already) {
+        await activeRepo.unfollowArtist(artist.id);
+      } else {
+        await activeRepo.followArtist(snapshot);
+      }
+    } catch {
+      set({ followedArtists: prev });
+      useToastStore.getState().show({
+        variant: 'danger',
+        message: 'Coba lagi',
+      });
+    }
+  },
 
   toggleLike: async (track) => {
     if (useAuthStore.getState().status !== 'authenticated') {
@@ -317,6 +363,6 @@ export const useLibraryStore = create<LibraryState>((set, get) => ({
     pendingDeletes.forEach((p) => clearTimeout(p.timer));
     pendingDeletes.clear();
     activeRepo = new GuestLibraryRepository();
-    set({ likedTracks: [], playlists: [], recentPlays: [], hydrated: false });
+    set({ likedTracks: [], followedArtists: [], playlists: [], recentPlays: [], hydrated: false });
   },
 }));

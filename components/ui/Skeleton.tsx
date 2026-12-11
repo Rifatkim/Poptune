@@ -5,7 +5,7 @@ export function Skeleton({ className }: { className?: string }) {
     <div
       aria-hidden="true"
       className={cn(
-        'rounded-[12px] border-[2px] border-dashed border-[var(--ink)]/45 bg-[var(--card)]',
+        'animate-skeleton rounded-[12px] border-[2px] border-dashed border-[var(--ink)]/45 bg-[var(--card)]',
         className,
       )}
     />

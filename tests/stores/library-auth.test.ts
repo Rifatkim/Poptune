@@ -63,13 +63,15 @@ describe('Auth, Guest Mode, and Undo-Safe Library Store', () => {
     expect(useToastStore.getState().toasts).toHaveLength(0);
 
     const failingRepo: LibraryRepository = {
-      loadAll: async () => ({ likedTracks: [], playlists: [], recentPlays: [] }),
+      loadAll: async () => ({ likedTracks: [], followedArtists: [], playlists: [], recentPlays: [] }),
       addLike: async () => {
         throw new Error('network');
       },
       removeLike: async () => {
         throw new Error('network');
       },
+      followArtist: async () => {},
+      unfollowArtist: async () => {},
       createPlaylist: async () => {
         throw new Error('network');
       },
@@ -117,9 +119,11 @@ describe('Auth, Guest Mode, and Undo-Safe Library Store', () => {
   it('handles concurrent playlist deletions and 5s Undo without losing siblings or double-deleting (Review Focus #4)', async () => {
     const deletedIds: string[] = [];
     const memoryRepo: LibraryRepository = {
-      loadAll: async () => ({ likedTracks: [], playlists: [], recentPlays: [] }),
+      loadAll: async () => ({ likedTracks: [], followedArtists: [], playlists: [], recentPlays: [] }),
       addLike: async () => {},
       removeLike: async () => {},
+      followArtist: async () => {},
+      unfollowArtist: async () => {},
       createPlaylist: async (name, pigment) => ({
         id: `pl-${name}`,
         name,
@@ -210,5 +214,25 @@ describe('Auth, Guest Mode, and Undo-Safe Library Store', () => {
     expect('error' in res).toBe(true);
     expect(useLibraryStore.getState().playlists).toHaveLength(0);
     expect(useAuthStore.getState().guestNudgeOpen).toBe(true);
+  });
+
+  it('follows and unfollows artist when authenticated, and triggers guest popup when guest', async () => {
+    useAuthStore.setState({ status: 'guest', user: null, guestNudgeOpen: false });
+    await useLibraryStore.getState().load('guest');
+
+    await useLibraryStore.getState().toggleFollowArtist({ id: 77, name: 'Hindia', picture: '/cover.jpg' });
+    expect(useLibraryStore.getState().followedArtists).toHaveLength(0);
+    expect(useAuthStore.getState().guestNudgeOpen).toBe(true);
+
+    useAuthStore.setState({
+      status: 'authenticated',
+      user: { id: 'user-1', email: 'u@test.com', displayName: 'User' },
+      guestNudgeOpen: false,
+    });
+    await useLibraryStore.getState().toggleFollowArtist({ id: 77, name: 'Hindia', picture: '/cover.jpg' });
+    expect(useLibraryStore.getState().isFollowingArtist(77)).toBe(true);
+
+    await useLibraryStore.getState().toggleFollowArtist({ id: 77, name: 'Hindia', picture: '/cover.jpg' });
+    expect(useLibraryStore.getState().isFollowingArtist(77)).toBe(false);
   });
 });
